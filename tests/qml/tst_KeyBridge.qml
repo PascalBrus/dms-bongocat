@@ -53,16 +53,26 @@ Item {
             const b = start();
             IdleService.isShellLocked = true;
             tryCompare(b, "busy", false);
+            compare(FakeCommands.detached, [gateClosed]);
             IdleService.isShellLocked = false;
             tryCompare(b, "busy", false);
-            compare(FakeCommands.ran, [injectOpen, gateClosed, gateOpen]);
+            compare(FakeCommands.ran, [injectOpen, gateOpen]);
         }
 
-        function test_lockingDuringInjectionStillClosesTheGateAfterwards() {
+        function test_lockingClosesTheGateAtOnceWithoutWaitingForARunningInjection() {
+            const b = createTemporaryObject(bridgeComponent, stage);
+            verify(b.busy, "injection still running");
+            IdleService.isShellLocked = true;
+            compare(FakeCommands.detached, [gateClosed], "closed before the injection answers");
+            compare(FakeCommands.ran, []);
+        }
+
+        function test_anInjectionThatOpenedTheGateIsClosedAgainIfLockedMeanwhile() {
             const b = createTemporaryObject(bridgeComponent, stage);
             IdleService.isShellLocked = true;
             tryCompare(b, "busy", false);
-            compare(FakeCommands.ran[FakeCommands.ran.length - 1], gateClosed);
+            compare(FakeCommands.ran, [injectOpen]);
+            compare(FakeCommands.detached, [gateClosed, gateClosed], "closed again once the injection is in");
         }
 
         function test_configReloadInjectsAgain() {

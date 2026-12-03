@@ -21,8 +21,9 @@ QtObject {
 
     readonly property string hookPath: KeyEvents.localPath(Qt.resolvedUrl("bongocat.lua"))
 
-    // hyprctl calls run one at a time, in order, so a gate change can never overtake an
+    // hyprctl calls run one at a time, in order, so opening the gate can never overtake an
     // injection. The gate value is read when a call starts, so it is always current.
+    // Closing the gate on lock skips the queue (closeGateNow).
     property var pending: []
 
     function enqueue(kind) {
@@ -36,6 +37,7 @@ QtObject {
         const kind = pending[0];
         pending = pending.slice(1);
         hyprctl.kind = kind;
+        hyprctl.opensGate = !locked;
         hyprctl.exitCode = null;
         hyprctl.output = null;
         hyprctl.command = ["hyprctl", "eval",
@@ -52,13 +54,28 @@ QtObject {
             if (message)
                 ToastService.showError(message, "", "", "dmsBongocat");
         }
+        // Locked while this call opened the gate: close it again.
+        if (hyprctl.opensGate && locked)
+            closeGateNow();
         hyprctl.exitCode = null;
         Qt.callLater(runNext);
     }
 
+    // Turns the gate off right away, alongside whatever call is running.
+    function closeGateNow() {
+        Quickshell.execDetached(["hyprctl", "eval", KeyEvents.gateCode(false)]);
+    }
+
     property bool started: false
 
-    onLockedChanged: if (started) enqueue("gate")
+    onLockedChanged: {
+        if (!started)
+            return;
+        if (locked)
+            closeGateNow();
+        else
+            enqueue("gate");
+    }
     Component.onCompleted: {
         started = true;
         enqueue("inject");
@@ -68,6 +85,7 @@ QtObject {
 
     property Process hyprctl: Process {
         property string kind: ""
+        property bool opensGate: false
         property var exitCode: null
         property var output: null
         stdout: StdioCollector {
