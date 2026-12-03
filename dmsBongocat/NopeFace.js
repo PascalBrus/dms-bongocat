@@ -30,7 +30,7 @@ function erase(state, now, ms) {
 
 // `layers` (bottom first) with the face swapped for face_nope while it shows. Nope wins
 // over every other face; the paws are left as they are.
-function face(state, now, layers) {
+function dress(layers, state, now) {
     if (now >= state.until)
         return layers;
     return layers.map(function (l) { return l.indexOf("face_") === 0 ? "face_nope" : l; });

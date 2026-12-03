@@ -9,7 +9,7 @@ const plain = (v) => JSON.parse(JSON.stringify(v)); // vm objects come from anot
 const DEFAULT = { drowsyMs: 15000, asleepMs: 60000 };
 
 test('the cat turns Drowsy, then Asleep, at the set times after the last keypress', () => {
-  const s = sleep.keyPressed(sleep.awake(0, 0.5), 1000, 0.5);
+  const s = sleep.pressed(sleep.awake(0, 0.5), 1000, 0.5);
   assert.equal(sleep.face(s, 1000, DEFAULT), 'face_open');
   assert.equal(sleep.face(s, 15999, DEFAULT), 'face_open');
   assert.equal(sleep.face(s, 16000, DEFAULT), 'face_drowsy');
@@ -38,7 +38,7 @@ test('after a blink the next one is drawn afresh', () => {
 });
 
 test('a keypress restarts the blink rhythm', () => {
-  const s = sleep.keyPressed(sleep.awake(0, 0), 1900, 0);
+  const s = sleep.pressed(sleep.awake(0, 0), 1900, 0);
   assert.equal(sleep.face(s, 2000, DEFAULT), 'face_open');
   assert.equal(sleep.face(s, 3900, DEFAULT), 'face_blink');
 });

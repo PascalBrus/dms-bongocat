@@ -67,14 +67,14 @@ function press(state, category, now, tapMs) {
     }
     var down = free.filter(function (side) { return isDown(s[side], now); });
     var slam = category === "space" || category === "enter";
-    var hit;
+    var tapped;
     if (slam || down.length === free.length)
-        hit = free;                                     // Slam, or restart every tapped paw
+        tapped = free;                                   // Slam, or restart every tapped paw
     else if (down.length)
-        hit = free.filter(function (side) { return down.indexOf(side) === -1; });
+        tapped = free.filter(function (side) { return down.indexOf(side) === -1; });
     else
-        hit = [takeTurn(s, free)];
-    hit.forEach(function (side) { s[side].until = now + tapMs; });
+        tapped = [takeTurn(s, free)];
+    tapped.forEach(function (side) { s[side].until = now + tapMs; });
     return s;
 }
 

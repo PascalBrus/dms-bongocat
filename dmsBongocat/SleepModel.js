@@ -33,13 +33,13 @@ function nextBlink(now, rand) {
     return now + blinkGapMinMs + rand * (blinkGapMaxMs - blinkGapMinMs);
 }
 
-// A fresh, awake cat at `now`. State: { lastKey, blinkAt }.
+// A fresh, awake cat at `now`. State: { lastPress, blinkAt }.
 function awake(now, rand) {
-    return { lastKey: now, blinkAt: nextBlink(now, rand) };
+    return { lastPress: now, blinkAt: nextBlink(now, rand) };
 }
 
-// Any key, a Modifier included, wakes the cat at once.
-function keyPressed(state, now, rand) {
+// Any press, a Modifier included, wakes the cat at once.
+function pressed(state, now, rand) {
     return awake(now, rand);
 }
 
@@ -47,22 +47,22 @@ function keyPressed(state, now, rand) {
 function advance(state, now, rand) {
     if (now < state.blinkAt + blinkMs)
         return state;
-    return { lastKey: state.lastKey, blinkAt: nextBlink(now, rand) };
+    return { lastPress: state.lastPress, blinkAt: nextBlink(now, rand) };
 }
 
 // When the drawing next changes after `now`, or null once Asleep.
 function nextDeadline(state, now, timing) {
-    var drowsyAt = state.lastKey + timing.drowsyMs;
+    var drowsyAt = state.lastPress + timing.drowsyMs;
     var due = [state.blinkAt, state.blinkAt + blinkMs]
         .filter(function (t) { return t < drowsyAt; }) // no blinks after Idle
-        .concat([drowsyAt, state.lastKey + timing.asleepMs])
+        .concat([drowsyAt, state.lastPress + timing.asleepMs])
         .filter(function (t) { return t > now; });
     return due.length ? Math.min.apply(null, due) : null;
 }
 
 // "idle" | "drowsy" | "asleep" at `now`. timing: { drowsyMs, asleepMs }.
 function stage(state, now, timing) {
-    var since = now - state.lastKey;
+    var since = now - state.lastPress;
     if (since >= timing.asleepMs)
         return "asleep";
     if (since >= timing.drowsyMs)

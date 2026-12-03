@@ -37,9 +37,9 @@ DesktopPluginComponent {
         objectName: "cat"
         anchors.fill: parent
         // Nope goes on last: it overrides the sleep faces while active.
-        layers: NopeFace.face(root.nope, root.now,
-                              SleepModel.dress(["body", "face_open"].concat(PawModel.layers(root.paws, root.now)),
-                                               root.sleep, root.now, root.sleepTiming))
+        layers: NopeFace.dress(SleepModel.dress(["body", "face_open"].concat(PawModel.layers(root.paws, root.now)),
+                                                root.sleep, root.now, root.sleepTiming),
+                               root.nope, root.now)
         colours: ColourChoice.resolve(CatLook.catColourChoice, root.pluginData?.catColours,
                                       root.pluginData, { isLightMode: Theme.isLightMode })
     }
@@ -54,11 +54,11 @@ DesktopPluginComponent {
         onKeyEvent: (category, edge) => {
             if (edge === "press")
                 root.wake();
-            root.keyAt(category, edge, Date.now());
+            root.react(category, edge, Date.now());
         }
     }
 
-    function keyAt(category, edge, t) {
+    function react(category, edge, t) {
         if (edge === "press" && category === "erase")
             nope = NopeFace.erase(nope, t, NopeFace.durationMs(pluginData?.nopeMs));
         paws = edge === "press"
@@ -73,15 +73,15 @@ DesktopPluginComponent {
         const due = [PawModel.nextDeadline(paws, now), NopeFace.nextDeadline(nope, now)]
             .filter(d => d !== null).reduce((a, b) => Math.min(a, b), Infinity);
         if (due === Infinity) {
-            lift.stop();
+            deadlineTimer.stop();
             return;
         }
-        lift.interval = Math.max(1, due - now);
-        lift.restart();
+        deadlineTimer.interval = Math.max(1, due - now);
+        deadlineTimer.restart();
     }
 
     Timer {
-        id: lift
+        id: deadlineTimer
         onTriggered: {
             root.now = Date.now();
             root.scheduleLift();
@@ -98,7 +98,7 @@ DesktopPluginComponent {
     Component.onCompleted: tickSleep()
 
     function wake() {
-        sleep = SleepModel.keyPressed(sleep, Date.now(), Math.random());
+        sleep = SleepModel.pressed(sleep, Date.now(), Math.random());
         tickSleep();
     }
 

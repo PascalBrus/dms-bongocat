@@ -21,7 +21,7 @@ Column {
     property var env: ({ isLightMode: Theme.isLightMode })
 
     readonly property string choice: dropdown.value
-    readonly property bool locked: ColourChoice.followsTheme(spec, choice)
+    readonly property bool followsTheme: ColourChoice.followsTheme(spec, choice)
 
     width: parent.width
     spacing: Theme.spacingM
@@ -70,7 +70,7 @@ Column {
             label: modelData.label
             defaultValue: ColourChoice.presetColours(root.spec, root.spec.defaultChoice, root.env)[modelData.role]
             // ColorSetting has no read-only mode; disabled is the closest.
-            enabled: !root.locked
+            enabled: !root.followsTheme
             opacity: enabled ? 1 : 0.5
 
             onValueChanged: {
