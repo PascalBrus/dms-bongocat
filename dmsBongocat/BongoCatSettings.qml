@@ -3,6 +3,7 @@ import qs.Common
 import qs.Modules.Plugins
 import qs.DCommon.Widgets
 import "CatLook.js" as CatLook
+import "NopeFace.js" as NopeFace
 import "SleepModel.js" as SleepModel
 
 // Shown per widget under Settings -> Desktop Widgets -> Bongo Cat, above DMS's own
@@ -18,12 +19,6 @@ PluginSettings {
         text: "Turn on <i>Show on overlay</i> and <i>Click through</i> in this widget's DMS settings."
         font.pixelSize: Theme.fontSizeSmall
         color: Theme.surfaceVariantText
-    }
-
-    ColourChoiceSetting {
-        objectName: "catColours"
-        spec: CatLook.catColourChoice
-        label: "Cat colours"
     }
 
     SliderSetting {
@@ -47,5 +42,27 @@ PluginSettings {
         unit: "s"
         // SliderSetting doesn't clamp its value to a raised minimum; this also saves it.
         onMinimumChanged: if (value < minimum) value = minimum
+    }
+
+    SliderSetting {
+        objectName: "nopeFace"
+        settingKey: "nopeMs"
+        label: "Nope face (default " + NopeFace.defaultMs + " ms)"
+        minimum: NopeFace.minMs
+        maximum: NopeFace.maxMs
+        defaultValue: NopeFace.defaultMs
+        unit: "ms"
+        // SliderSetting has no step: snap here (the raw value is saved first, then this).
+        onValueChanged: {
+            const snapped = NopeFace.durationMs(value);
+            if (snapped !== value)
+                value = snapped;
+        }
+    }
+
+    ColourChoiceSetting {
+        objectName: "catColours"
+        spec: CatLook.catColourChoice
+        label: "Cat colours"
     }
 }
