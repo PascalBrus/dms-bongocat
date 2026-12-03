@@ -6,6 +6,9 @@ QtObject {
     // Bound to SessionData.isLightMode in DMS; tests set it directly.
     property bool isLightMode: false
     property color primary: "#d0bcff"
+    // Follows the DMS theme; tests set it directly.
+    property color surfaceContainer: "#211f26"
+    property real cornerRadius: 12
     property real spacingS: 8
     property real spacingM: 12
     property real fontSizeSmall: 12

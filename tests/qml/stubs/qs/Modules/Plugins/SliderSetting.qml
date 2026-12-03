@@ -1,7 +1,7 @@
 import QtQuick
 
-// The storage logic of DMS 2.1.2 SliderSetting.qml, without the slider UI. DMS's
-// SliderSetting has no step property. The user dragging the slider is `value = <int>`.
+// The storage logic of DMS 2.1.2 SliderSetting.qml, without the DSlider UI (which has no
+// step: SliderSetting doesn't forward it). The user dragging is `value = <int>`.
 Column {
     id: root
 

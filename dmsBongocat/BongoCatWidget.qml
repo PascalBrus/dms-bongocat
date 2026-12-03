@@ -2,8 +2,10 @@ import QtQuick
 import Quickshell.Io
 import qs.Common
 import qs.Modules.Plugins
+import "Background.js" as Background
 import "CatLook.js" as CatLook
 import "ColourChoice.js" as ColourChoice
+import "NopeFace.js" as NopeFace
 import "PawModel.js" as PawModel
 import "Placement.js" as Placement
 
@@ -20,24 +22,37 @@ DesktopPluginComponent {
     minWidth: 64
     minHeight: 48
 
+    // The Background card: DMS's desktop-widget frame is transparent, so we draw it.
+    Rectangle {
+        objectName: "background"
+        anchors.fill: parent
+        visible: root.pluginData?.background ?? false
+        radius: Theme.cornerRadius
+        color: ColourChoice.resolve(Background.backgroundColourChoice, root.pluginData?.backgroundColour,
+                                    root.pluginData, { surfaceContainer: Theme.surfaceContainer }).background
+    }
+
     CatCanvas {
         objectName: "cat"
         anchors.fill: parent
-        layers: ["body", "face_open"].concat(PawModel.layers(root.paws, root.now))
+        layers: NopeFace.face(root.nope, root.now, ["body", "face_open"].concat(PawModel.layers(root.paws, root.now)))
         colours: ColourChoice.resolve(CatLook.catColourChoice, root.pluginData?.catColours,
                                       root.pluginData, { isLightMode: Theme.isLightMode })
     }
 
-    // ---- Paws: PawModel decides, a timer wakes us when a Tap lifts ----
+    // ---- Keys: PawModel moves the paws, Erase also pulls the Nope face ----
 
     property var paws: PawModel.rest()
+    property var nope: NopeFace.none()
     property real now: 0
 
     KeyBridge {
-        onKeyEvent: (category, edge) => root.pawKey(category, edge, Date.now())
+        onKeyEvent: (category, edge) => root.keyAt(category, edge, Date.now())
     }
 
-    function pawKey(category, edge, t) {
+    function keyAt(category, edge, t) {
+        if (edge === "press" && category === "erase")
+            nope = NopeFace.erase(nope, t, NopeFace.durationMs(pluginData?.nopeMs));
         paws = edge === "press"
             ? PawModel.press(paws, category, t, PawModel.tapMs(pluginData?.tapTimer))
             : PawModel.release(paws, category, t);
@@ -46,8 +61,10 @@ DesktopPluginComponent {
     }
 
     function scheduleLift() {
-        const due = PawModel.nextDeadline(paws, now);
-        if (due === null) {
+        // The Tap's deadline and the Nope face's share one timer.
+        const due = [PawModel.nextDeadline(paws, now), NopeFace.nextDeadline(nope, now)]
+            .filter(d => d !== null).reduce((a, b) => Math.min(a, b), Infinity);
+        if (due === Infinity) {
             lift.stop();
             return;
         }

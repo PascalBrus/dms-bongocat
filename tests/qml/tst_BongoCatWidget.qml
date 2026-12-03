@@ -36,6 +36,7 @@ Item {
             FakeCommands.outputs = { "hyprctl -j monitors": stage.monitorsJson };
             SessionData.desktopWidgetInstancePositions = {};
             Theme.isLightMode = false;
+            Theme.surfaceContainer = "#211f26";
         }
 
         // Loads the widget the way DMS does: create, then inject instance, size and screen.
@@ -105,6 +106,44 @@ Item {
             const img = grabImage(w);
             compare(String(img.pixel(1, 1)), "#00ff00", "top-left corner shows what is beneath");
             compare(String(img.pixel(w.width - 2, 1)), "#00ff00", "top-right corner shows what is beneath");
+        }
+
+        function test_backgroundIsOffByDefault() {
+            const w = loadWidget();
+            verify(!findChild(w, "background").visible);
+        }
+
+        function test_backgroundSwitchedOnIsARoundedCardBehindTheCat() {
+            const w = loadWidget({ config: { background: true, backgroundColour: "mochaBase" } });
+            waitForRendering(w);
+            const img = grabImage(w);
+            compare(String(img.pixel(0, 0)), "#00ff00", "rounded corner shows what is beneath");
+            compare(String(img.pixel(Theme.cornerRadius + 2, 1)), "#1e1e2e", "card along the top edge");
+            compare(findChild(w, "background").radius, Theme.cornerRadius);
+        }
+
+        function test_backgroundScalesWithTheWidget() {
+            const w = loadWidget({ config: { background: true } });
+            w.width = 320;
+            w.height = 240;
+            const card = findChild(w, "background");
+            compare([card.width, card.height], [320, 240]);
+        }
+
+        function test_backgroundPresetsUseTheTableColours() {
+            const w = loadWidget({ config: { background: true, backgroundColour: "materialLight" } });
+            const card = findChild(w, "background");
+            compare(String(card.color), "#f3f0f4");
+            w.instanceData = { config: { background: true, backgroundColour: "custom", backgroundCustom: "#123456" } };
+            compare(String(card.color), "#123456");
+        }
+
+        function test_adaptiveBackgroundFollowsTheDmsThemeLive() {
+            const w = loadWidget({ config: { background: true } });
+            const card = findChild(w, "background");
+            compare(String(card.color), "#211f26");
+            Theme.surfaceContainer = "#f3edf7";
+            compare(String(card.color), "#f3edf7");
         }
 
         function test_newWidgetMovesToTopRightBelowTheBar() {
@@ -186,6 +225,44 @@ Item {
             wait(200);
             compare(pawsOf(cat)[0], "pawL_down", "still down at 200 ms with a 300 ms timer");
             tryVerify(() => pawsOf(cat)[0] === "pawL_up", 300);
+        }
+
+        function test_eraseTapsAndPullsTheNopeFaceFor400ms() {
+            const w = loadWidget();
+            const cat = findChild(w, "cat");
+            Hyprland.rawEvent({ name: "custom", data: "bongocat,erase,press" });
+            compare(cat.layers, ["body", "face_nope", "pawL_down", "pawR_up"]);
+            tryCompare(cat, "layers", ["body", "face_nope", "pawL_up", "pawR_up"], 300, "paw lifts, face stays");
+            wait(150);
+            compare(cat.layers[1], "face_nope", "still Nope at ~250 ms");
+            tryCompare(cat, "layers", ["body", "face_open", "pawL_up", "pawR_up"], 400, "face ends");
+        }
+
+        function test_repeatedErasesKeepTheNopeFaceUp() {
+            const w = loadWidget({ config: { nopeMs: 200 } });
+            const cat = findChild(w, "cat");
+            for (let i = 0; i < 4; i++) {
+                Hyprland.rawEvent({ name: "custom", data: "bongocat,erase,press" });
+                wait(120);
+                compare(cat.layers[1], "face_nope", "still Nope after Erase " + (i + 1));
+            }
+            tryCompare(cat, "layers", ["body", "face_open", "pawL_up", "pawR_up"], 300);
+        }
+
+        function test_otherKeysDoNotPullTheNopeFace() {
+            const w = loadWidget();
+            const cat = findChild(w, "cat");
+            Hyprland.rawEvent({ name: "custom", data: "bongocat,typing,press" });
+            compare(cat.layers[1], "face_open");
+        }
+
+        function test_theNopeFaceSettingChangesTheDurationLive() {
+            const w = loadWidget({ config: { nopeMs: 2000 } });
+            const cat = findChild(w, "cat");
+            w.instanceData = { config: { nopeMs: 100 } };
+            Hyprland.rawEvent({ name: "custom", data: "bongocat,erase,press" });
+            compare(cat.layers[1], "face_nope");
+            tryVerify(() => cat.layers[1] === "face_open", 300, "ends after the new 100 ms");
         }
 
         function test_releasesDoNotTap() {

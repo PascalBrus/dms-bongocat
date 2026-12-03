@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import qs.Common
 import "../../dmsBongocat"
 
 Item {
@@ -12,7 +13,7 @@ Item {
     }
 
     Component {
-        id: serviceComponent
+        id: fakeServiceComponent
         FakePluginService {}
     }
 
@@ -24,6 +25,30 @@ Item {
             compare(page.pluginId, "dmsBongocat");
             compare(page.children[0].text,
                     "Turn on <i>Show on overlay</i> and <i>Click through</i> in this widget's DMS settings.");
+        }
+
+        function test_pageHasTheNopeFaceSlider() {
+            const page = createTemporaryObject(settingsComponent, parent);
+            const s = findChild(page, "nopeFace");
+            verify(s, "Nope face slider on the page");
+            compare(s.settingKey, "nopeMs");
+            compare(s.label, "Nope face (default 400 ms)");
+            compare(s.minimum, 100);
+            compare(s.maximum, 2000);
+            compare(s.defaultValue, 400);
+            compare(s.value, 400);
+            compare(s.unit, "ms");
+        }
+
+        function test_theNopeFaceSliderSavesIn50msSteps() {
+            const service = createTemporaryObject(fakeServiceComponent, parent);
+            const page = createTemporaryObject(settingsComponent, parent, { pluginService: service });
+            const s = findChild(page, "nopeFace");
+            s.value = 772;
+            compare(s.value, 750);
+            compare(service.store.nopeMs, 750);
+            s.value = 1776;
+            compare(service.store.nopeMs, 1800);
         }
 
         function test_pageHasTheCatColoursChoice() {
@@ -49,13 +74,74 @@ Item {
         }
 
         function test_theTapTimerMovesIn10msSteps() {
-            const service = createTemporaryObject(serviceComponent, parent);
+            const service = createTemporaryObject(fakeServiceComponent, parent);
             const page = createTemporaryObject(settingsComponent, parent);
             page.pluginService = service;
             const slider = findChild(page, "tapTimer");
             slider.value = 137;
             compare(slider.value, 140);
             tryCompare(service.store, "tapTimer", 140);
+        }
+
+        // ---- Background ----
+
+        property var service
+
+        function init() {
+            Theme.surfaceContainer = "#211f26";
+        }
+
+        // Opens the page the way DMS does: create it, then hand it the pluginService.
+        function openPage(stored) {
+            service = createTemporaryObject(fakeServiceComponent, parent, { store: stored || {} });
+            const page = createTemporaryObject(settingsComponent, parent);
+            page.pluginService = service;
+            tryVerify(() => backgroundPicker(page).isInitialized, 1000, "picker loaded");
+            wait(0); // let pending pluginDataChanged reloads run
+            return page;
+        }
+
+        function backgroundChoice(page) { return findChild(page, "backgroundColour"); }
+        function backgroundDropdown(page) { return findChild(backgroundChoice(page), "choice"); }
+        function backgroundPicker(page) { return findChild(backgroundChoice(page), "picker_background"); }
+
+        function test_backgroundSwitchIsOffByDefaultAndSaves() {
+            const page = openPage();
+            const toggle = findChild(page, "background");
+            compare(toggle.label, "Background");
+            compare(toggle.value, false);
+            toggle.value = true;
+            compare(service.store.background, true);
+        }
+
+        function test_backgroundSectionComesAfterTheCatColours() {
+            const page = openPage();
+            const kids = Array.from(page.children);
+            verify(kids.indexOf(findChild(page, "catColours")) < kids.indexOf(findChild(page, "background")));
+            verify(kids.indexOf(findChild(page, "background")) < kids.indexOf(backgroundChoice(page)));
+        }
+
+        function test_backgroundColourIsAdaptiveWithTheThemeInADisabledPicker() {
+            const page = openPage();
+            compare(backgroundDropdown(page).label, "Background colour");
+            compare(backgroundDropdown(page).value, "adaptive");
+            compare(backgroundPicker(page).value.toString(), "#211f26");
+            verify(!backgroundPicker(page).enabled, "disabled under Adaptive");
+            Theme.surfaceContainer = "#f3edf7";
+            compare(backgroundPicker(page).value.toString(), "#f3edf7", "follows the theme live");
+        }
+
+        function test_pickingABackgroundPresetFillsThePickerAndEditingSwitchesToCustom() {
+            const page = openPage();
+            backgroundDropdown(page).value = "mochaBase";
+            verify(backgroundPicker(page).enabled);
+            compare(backgroundPicker(page).value.toString(), "#1e1e2e");
+            wait(0);
+            compare(backgroundDropdown(page).value, "mochaBase");
+            backgroundPicker(page).value = "#123456";
+            compare(backgroundDropdown(page).value, "custom");
+            compare(service.store.backgroundColour, "custom");
+            compare(service.store.backgroundCustom, "#123456");
         }
     }
 }
