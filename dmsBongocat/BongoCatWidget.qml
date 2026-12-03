@@ -3,6 +3,7 @@ import Quickshell.Io
 import qs.Common
 import qs.Modules.Plugins
 import "CatLook.js" as CatLook
+import "ColourChoice.js" as ColourChoice
 import "Placement.js" as Placement
 
 // The Bongo Cat desktop widget. Wiring only: what to draw lives in CatCanvas and CatLook.
@@ -22,7 +23,8 @@ DesktopPluginComponent {
         objectName: "cat"
         anchors.fill: parent
         layers: CatLook.restPose()
-        colours: CatLook.mocha
+        colours: ColourChoice.resolve(CatLook.catColourChoice, root.pluginData?.catColours,
+                                      root.pluginData, { isLightMode: Theme.isLightMode })
     }
 
     // ---- Default spot: top right, below the bar (once per instance) ----

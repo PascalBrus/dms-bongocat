@@ -33,6 +33,7 @@ Item {
             FakeCommands.reset();
             FakeCommands.outputs = { "hyprctl -j monitors": stage.monitorsJson };
             SessionData.desktopWidgetInstancePositions = {};
+            Theme.isLightMode = false;
         }
 
         // Loads the widget the way DMS does: create, then inject instance, size and screen.
@@ -61,6 +62,39 @@ Item {
             compare(cat.colours.fill, "#cdd6f4");
             compare(cat.colours.accent, "#f5c2e7");
             compare(cat.colours.desk, "#45475a");
+        }
+
+        function coloursOf(w) {
+            const c = findChild(w, "cat").colours;
+            return [c.outline, c.fill, c.accent, c.desk].map(String);
+        }
+
+        function test_materialLightPresetRecoloursTheCat() {
+            const w = loadWidget({ config: { catColours: "materialLight" } });
+            compare(coloursOf(w), ["#1d1b20", "#fef7ff", "#6750a4", "#e8def8"]);
+        }
+
+        function test_changingThePresetRecoloursTheCatLive() {
+            const w = loadWidget({ config: { catColours: "mocha" } });
+            w.instanceData = { config: { catColours: "materialLight" } };
+            tryCompare(findChild(w, "cat").colours, "fill", "#fef7ff");
+        }
+
+        function test_customDrawsTheStoredColours() {
+            const w = loadWidget({ config: {
+                catColours: "custom", catOutline: "#010203", catFill: "#040506", catAccent: "#070809", catDesk: "#0a0b0c"
+            } });
+            compare(coloursOf(w), ["#010203", "#040506", "#070809", "#0a0b0c"]);
+        }
+
+        function test_autoFollowsDmsDarkAndLightModeLive() {
+            const w = loadWidget({ config: { catColours: "auto" } });
+            compare(coloursOf(w), ["#11111b", "#cdd6f4", "#f5c2e7", "#45475a"]);
+            Theme.isLightMode = true;
+            tryCompare(findChild(w, "cat").colours, "fill", "#fef7ff");
+            compare(coloursOf(w), ["#1d1b20", "#fef7ff", "#6750a4", "#e8def8"]);
+            Theme.isLightMode = false;
+            tryCompare(findChild(w, "cat").colours, "fill", "#cdd6f4");
         }
 
         function test_noBackgroundAroundTheCat() {

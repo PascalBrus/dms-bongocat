@@ -3,6 +3,9 @@ import QtQuick
 
 // DMS 2.1.2 defaults.
 QtObject {
+    // Bound to SessionData.isLightMode in DMS; tests set it directly.
+    property bool isLightMode: false
+    property color primary: "#d0bcff"
     property real spacingS: 8
     property real spacingM: 12
     property real fontSizeSmall: 12
