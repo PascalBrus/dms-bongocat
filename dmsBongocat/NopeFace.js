@@ -3,20 +3,8 @@
 // the node tests.
 .pragma library
 
-// The Nope face slider (setting key `nopeMs`).
-var defaultMs = 400;
-var minMs = 100;
-var maxMs = 2000;
-var stepMs = 50;
-
-// A stored slider value -> the duration to use: snapped to the step and kept in range,
-// the default when nothing usable is stored.
-function durationMs(stored) {
-    var v = Number(stored);
-    if (stored === undefined || stored === null || stored === "" || !isFinite(v))
-        return defaultMs;
-    return Math.min(maxMs, Math.max(minMs, Math.round(v / stepMs) * stepMs));
-}
+// The Nope face slider (Setting.js).
+var duration = { key: "nopeMs", label: "Nope face", defaultValue: 400, minimum: 100, maximum: 2000, step: 50, unit: "ms" };
 
 // No Erase yet.
 function none() {

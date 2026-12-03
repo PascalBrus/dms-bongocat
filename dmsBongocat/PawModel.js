@@ -10,17 +10,9 @@
 //   extraHolds   Modifiers held beyond the two paws, released before any paw lifts
 .pragma library
 
-// The Tap timer setting, shared by the settings slider and the widget.
-var tapTimer = { key: "tapTimer", defaultValue: 100, minimum: 50, maximum: 300, step: 10 };
-
-// A stored Tap timer value -> the Tap duration in ms, snapped and clamped to the slider.
-function tapMs(stored) {
-    var v = Number(stored);
-    if (stored === undefined || stored === null || stored === "" || !isFinite(v))
-        return tapTimer.defaultValue;
-    v = Math.round(v / tapTimer.step) * tapTimer.step;
-    return Math.min(tapTimer.maximum, Math.max(tapTimer.minimum, v));
-}
+// The Tap timer slider (Setting.js).
+var tapTimer = { key: "tapTimer", label: "Tap timer", description: "How long a paw stays down for each key.",
+                 defaultValue: 100, minimum: 50, maximum: 300, step: 10, unit: "ms" };
 
 // Both paws up.
 function rest() {

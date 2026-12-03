@@ -23,60 +23,28 @@ PluginSettings {
         color: Theme.surfaceVariantText
     }
 
-    SliderSetting {
+    SettingSlider {
         objectName: "tapTimer"
-        settingKey: PawModel.tapTimer.key
-        label: "Tap timer (default " + PawModel.tapTimer.defaultValue + " ms)"
-        description: "How long a paw stays down for each key."
-        minimum: PawModel.tapTimer.minimum
-        maximum: PawModel.tapTimer.maximum
-        defaultValue: PawModel.tapTimer.defaultValue
-        unit: "ms"
-        // DMS's SliderSetting has no step: snap to 10 ms (the snapped value saves too).
-        onValueChanged: {
-            const snapped = PawModel.tapMs(value);
-            if (snapped !== value)
-                value = snapped;
-        }
+        setting: PawModel.tapTimer
     }
 
-    SliderSetting {
+    SettingSlider {
         id: drowsyAfter
         objectName: "drowsyAfter"
-        settingKey: "drowsyAfter"
-        label: "Drowsy after (default " + SleepModel.drowsyDefault + " s)"
-        minimum: 5
-        maximum: 120
-        defaultValue: SleepModel.drowsyDefault
-        unit: "s"
+        setting: SleepModel.drowsyAfter
     }
 
-    SliderSetting {
+    SettingSlider {
         objectName: "asleepAfter"
-        settingKey: "asleepAfter"
-        label: "Asleep after (default " + SleepModel.asleepDefault + " s)"
+        setting: SleepModel.asleepAfter
         minimum: SleepModel.asleepMinimum(drowsyAfter.value)
-        maximum: 600
-        defaultValue: SleepModel.asleepDefault
-        unit: "s"
         // SliderSetting doesn't clamp its value to a raised minimum; this also saves it.
         onMinimumChanged: if (value < minimum) value = minimum
     }
 
-    SliderSetting {
+    SettingSlider {
         objectName: "nopeFace"
-        settingKey: "nopeMs"
-        label: "Nope face (default " + NopeFace.defaultMs + " ms)"
-        minimum: NopeFace.minMs
-        maximum: NopeFace.maxMs
-        defaultValue: NopeFace.defaultMs
-        unit: "ms"
-        // SliderSetting has no step: snap here (the raw value is saved first, then this).
-        onValueChanged: {
-            const snapped = NopeFace.durationMs(value);
-            if (snapped !== value)
-                value = snapped;
-        }
+        setting: NopeFace.duration
     }
 
     ColourChoiceSetting {

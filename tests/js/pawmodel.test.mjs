@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { loadQmlJs } from './load.mjs';
 
 const paws = loadQmlJs('PawModel.js');
+const setting = loadQmlJs('Setting.js');
 const plain = (v) => JSON.parse(JSON.stringify(v)); // vm objects come from another realm
 const at = (s, now) => plain(paws.layers(s, now));
 
@@ -128,16 +129,14 @@ test('a Modifier during a Tap holds the free paw in turn and stops its timer', (
 });
 
 test('the Tap timer setting: 50-300 ms in 10 ms steps, 100 ms when unset or unusable', () => {
-  assert.equal(paws.tapTimer.defaultValue, 100);
-  assert.equal(paws.tapTimer.minimum, 50);
-  assert.equal(paws.tapTimer.maximum, 300);
-  assert.equal(paws.tapTimer.step, 10);
-  assert.equal(paws.tapMs(undefined), 100);
-  assert.equal(paws.tapMs('fast'), 100);
-  assert.equal(paws.tapMs(180), 180);
-  assert.equal(paws.tapMs(184), 180);
-  assert.equal(paws.tapMs(20), 50);
-  assert.equal(paws.tapMs(900), 300);
+  const tap = (stored) => setting.value(paws.tapTimer, stored);
+  assert.equal(paws.tapTimer.key, 'tapTimer');
+  assert.equal(tap(undefined), 100);
+  assert.equal(tap('fast'), 100);
+  assert.equal(tap(180), 180);
+  assert.equal(tap(184), 180);
+  assert.equal(tap(20), 50);
+  assert.equal(tap(900), 300);
 });
 
 test('a stray Modifier release lifts nothing', () => {

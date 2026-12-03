@@ -4,22 +4,21 @@
 // Randomness comes in as a draw in [0, 1) so tests can pin it.
 .pragma library
 
-// ---- Settings (seconds in pluginData) ----
+// ---- Settings (seconds in pluginData; sliders described for Setting.js) ----
 
-var drowsyDefault = 15;  // Drowsy after: 5-120 s
-var asleepDefault = 60;  // Asleep after: 30-600 s
-var asleepLowest = 30;
+var drowsyAfter = { key: "drowsyAfter", label: "Drowsy after", defaultValue: 15, minimum: 5, maximum: 120, step: 1, unit: "s" };
+var asleepAfter = { key: "asleepAfter", label: "Asleep after", defaultValue: 60, minimum: 30, maximum: 600, step: 1, unit: "s" };
 
 // The Asleep slider's minimum: always above the Drowsy value.
 function asleepMinimum(drowsySeconds) {
-    return Math.max(asleepLowest, drowsySeconds + 1);
+    return Math.max(asleepAfter.minimum, drowsySeconds + 1);
 }
 
 // pluginData -> { drowsyMs, asleepMs }. Defends against stored values that predate the
-// Asleep-above-Drowsy rule.
+// Asleep-above-Drowsy rule. Not snapped or clamped, so tests can use sub-second times.
 function timing(pluginData) {
-    var drowsy = Number(pluginData && pluginData.drowsyAfter) || drowsyDefault;
-    var asleep = Number(pluginData && pluginData.asleepAfter) || asleepDefault;
+    var drowsy = Number(pluginData && pluginData[drowsyAfter.key]) || drowsyAfter.defaultValue;
+    var asleep = Number(pluginData && pluginData[asleepAfter.key]) || asleepAfter.defaultValue;
     return { drowsyMs: drowsy * 1000, asleepMs: Math.max(asleep, drowsy + 1) * 1000 };
 }
 

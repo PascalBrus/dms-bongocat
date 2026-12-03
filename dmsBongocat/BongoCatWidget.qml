@@ -8,6 +8,7 @@ import "ColourChoice.js" as ColourChoice
 import "NopeFace.js" as NopeFace
 import "PawModel.js" as PawModel
 import "Placement.js" as Placement
+import "Setting.js" as Setting
 import "SleepModel.js" as SleepModel
 
 // The Bongo Cat desktop widget. Wiring only: what to draw lives in CatCanvas and CatLook.
@@ -60,9 +61,9 @@ DesktopPluginComponent {
 
     function react(category, edge, t) {
         if (edge === "press" && category === "erase")
-            nope = NopeFace.erase(nope, t, NopeFace.durationMs(pluginData?.nopeMs));
+            nope = NopeFace.erase(nope, t, Setting.value(NopeFace.duration, pluginData?.[NopeFace.duration.key]));
         paws = edge === "press"
-            ? PawModel.press(paws, category, t, PawModel.tapMs(pluginData?.tapTimer))
+            ? PawModel.press(paws, category, t, Setting.value(PawModel.tapTimer, pluginData?.[PawModel.tapTimer.key]))
             : PawModel.release(paws, category, t);
         now = t;
         scheduleLift();

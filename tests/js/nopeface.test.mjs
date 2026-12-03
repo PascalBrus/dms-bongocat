@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { loadQmlJs } from './load.mjs';
 
 const nope = loadQmlJs('NopeFace.js');
+const setting = loadQmlJs('Setting.js');
 const plain = (v) => JSON.parse(JSON.stringify(v)); // vm objects come from another realm
 const rest = ['body', 'face_open', 'pawL_up', 'pawR_up'];
 const nopeRest = ['body', 'face_nope', 'pawL_up', 'pawR_up'];
@@ -40,12 +41,13 @@ test('the next change is when the face ends, none once it is gone', () => {
 });
 
 test('the Nope face setting: default 400 ms, 100-2000 ms in 50 ms steps', () => {
-  assert.equal(nope.defaultMs, 400);
-  assert.equal(nope.durationMs(undefined), 400);
-  assert.equal(nope.durationMs('junk'), 400);
-  assert.equal(nope.durationMs(750), 750);
-  assert.equal(nope.durationMs(772), 750);
-  assert.equal(nope.durationMs(776), 800);
-  assert.equal(nope.durationMs(20), 100);
-  assert.equal(nope.durationMs(9000), 2000);
+  const ms = (stored) => setting.value(nope.duration, stored);
+  assert.equal(nope.duration.key, 'nopeMs');
+  assert.equal(ms(undefined), 400);
+  assert.equal(ms('junk'), 400);
+  assert.equal(ms(750), 750);
+  assert.equal(ms(772), 750);
+  assert.equal(ms(776), 800);
+  assert.equal(ms(20), 100);
+  assert.equal(ms(9000), 2000);
 });
