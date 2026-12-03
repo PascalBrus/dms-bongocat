@@ -1,4 +1,4 @@
-// Reading the key hook's socket2 events, and the placeholder Tap. Pure JS, shared by QML
+// Reading the key hook's socket2 events. Pure JS, shared by QML
 // and the node tests.
 .pragma library
 
@@ -52,35 +52,4 @@ function failureMessage(stdout, exitCode) {
         return "";
     var err = String(stdout).trim().replace(/^error:\s*/, "");
     return "Bongo Cat: key hook failed to load: " + (err || "hyprctl exited with code " + exitCode);
-}
-
-// ---- Placeholder Tap, until the real paw model (#19) ----
-// Time-driven so it needs no timers: each paw holds the time it lifts (0 = up).
-
-var tapMs = 100;
-
-function idle() {
-    return { leftUntil: 0, rightUntil: 0, nextLeft: true };
-}
-
-// A press at `now`: the next paw in turn comes down for tapMs.
-function tap(state, now) {
-    return {
-        leftUntil: state.nextLeft ? now + tapMs : state.leftUntil,
-        rightUntil: state.nextLeft ? state.rightUntil : now + tapMs,
-        nextLeft: !state.nextLeft
-    };
-}
-
-// The art layers to draw at `now`, bottom layer first.
-function pose(state, now) {
-    return ["body", "face_open",
-            now < state.leftUntil ? "pawL_down" : "pawL_up",
-            now < state.rightUntil ? "pawR_down" : "pawR_up"];
-}
-
-// When the pose next changes after `now`, or null if it is at rest.
-function nextDeadline(state, now) {
-    var due = [state.leftUntil, state.rightUntil].filter(function (t) { return t > now; });
-    return due.length ? Math.min.apply(null, due) : null;
 }

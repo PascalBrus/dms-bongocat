@@ -11,6 +11,11 @@ Item {
         BongoCatSettings {}
     }
 
+    Component {
+        id: serviceComponent
+        FakePluginService {}
+    }
+
     TestCase {
         name: "BongoCatSettings"
 
@@ -28,6 +33,29 @@ Item {
             compare(cat.label, "Cat colours");
             compare(cat.spec.key, "catColours");
             compare(cat.spec.roles.map(r => r.key), ["catOutline", "catFill", "catAccent", "catDesk"]);
+        }
+
+        function test_pageHasTheTapTimerSlider() {
+            const page = createTemporaryObject(settingsComponent, parent);
+            const slider = findChild(page, "tapTimer");
+            verify(slider, "Tap timer slider on the page");
+            compare(slider.settingKey, "tapTimer");
+            compare(slider.label, "Tap timer (default 100 ms)");
+            compare(slider.minimum, 50);
+            compare(slider.maximum, 300);
+            compare(slider.defaultValue, 100);
+            compare(slider.value, 100);
+            compare(slider.unit, "ms");
+        }
+
+        function test_theTapTimerMovesIn10msSteps() {
+            const service = createTemporaryObject(serviceComponent, parent);
+            const page = createTemporaryObject(settingsComponent, parent);
+            page.pluginService = service;
+            const slider = findChild(page, "tapTimer");
+            slider.value = 137;
+            compare(slider.value, 140);
+            tryCompare(service.store, "tapTimer", 140);
         }
     }
 }
