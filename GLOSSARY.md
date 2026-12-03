@@ -55,3 +55,23 @@ The middle sleep stage: eyes half closed.
 **Asleep**:
 The deepest sleep stage: eyes closed, a "z" bubble rising.
 _Avoid_: sleeping, off
+
+## Look
+
+**Colour role**:
+One of the four colours the cat is drawn in: Outline (the lines around and inside the cat), Fill (the cat's body), Accent (inner ears, blush, paw beans) and Desk (the desk edge the paws rest on). Every part of the cat, paws included, uses these four.
+_Avoid_: paw colour, body-part colour
+
+**Colour preset**:
+A named, ready-made set of colours to pick from: Catppuccin Mocha or Material light for the cat, and Adaptive, Mocha base or Material light for the Background. Changing any single colour turns the choice into Custom.
+_Avoid_: theme (that word means the DMS theme)
+
+**Auto**:
+The cat colour choice that uses Catppuccin Mocha while DMS is in dark mode and Material light while it is in light mode.
+
+**Background**:
+An optional card drawn behind the cat. Without it, the cat sits directly over whatever is under it.
+_Avoid_: backdrop, panel
+
+**Adaptive**:
+The Background colour that follows the DMS theme.
