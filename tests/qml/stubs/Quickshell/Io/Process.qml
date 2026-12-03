@@ -17,6 +17,6 @@ QtObject {
             stdout.streamFinished();
         }
         running = false;
-        exited(0, 0);
+        exited(FakeCommands.exitCode(command), 0);
     }
 }

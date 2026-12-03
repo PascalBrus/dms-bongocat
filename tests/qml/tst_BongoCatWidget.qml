@@ -2,6 +2,8 @@ import QtQuick
 import QtTest
 import qs.Common
 import Quickshell.Io
+import Quickshell.Hyprland
+import qs.Services
 import "../../dmsBongocat"
 
 Item {
@@ -91,6 +93,42 @@ Item {
             loadWidget();
             wait(50);
             compare(SessionData.desktopWidgetInstancePositions.inst1["DP-1"], moved);
+        }
+
+        function test_typingTapsAlternatingPawsThatLiftAfter100ms() {
+            const w = loadWidget();
+            const cat = findChild(w, "cat");
+            Hyprland.rawEvent({ name: "custom", data: "bongocat,typing,press" });
+            compare(cat.layers, ["body", "face_open", "pawL_down", "pawR_up"]);
+            tryCompare(cat, "layers", ["body", "face_open", "pawL_up", "pawR_up"], 300, "paw lifts");
+            Hyprland.rawEvent({ name: "custom", data: "bongocat,space,press" });
+            compare(cat.layers, ["body", "face_open", "pawL_up", "pawR_down"]);
+            tryCompare(cat, "layers", ["body", "face_open", "pawL_up", "pawR_up"], 300, "paw lifts");
+        }
+
+        function test_aTapLastsAbout100ms() {
+            const w = loadWidget();
+            const cat = findChild(w, "cat");
+            Hyprland.rawEvent({ name: "custom", data: "bongocat,erase,press" });
+            wait(60);
+            compare(cat.layers[2], "pawL_down", "still down at 60 ms");
+            tryCompare(cat, "layers", ["body", "face_open", "pawL_up", "pawR_up"], 200);
+        }
+
+        function test_releasesDoNotTap() {
+            const w = loadWidget();
+            const cat = findChild(w, "cat");
+            Hyprland.rawEvent({ name: "custom", data: "bongocat,modifier,release" });
+            compare(cat.layers, ["body", "face_open", "pawL_up", "pawR_up"]);
+        }
+
+        function test_noTapWhileLocked() {
+            IdleService.isShellLocked = true;
+            const w = loadWidget();
+            const cat = findChild(w, "cat");
+            Hyprland.rawEvent({ name: "custom", data: "bongocat,typing,press" });
+            compare(cat.layers, ["body", "face_open", "pawL_up", "pawR_up"]);
+            IdleService.isShellLocked = false;
         }
 
         function test_syncedPositionIsStoredAsScreenFractions() {
