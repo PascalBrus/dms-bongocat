@@ -51,5 +51,10 @@ function failureMessage(stdout, exitCode) {
     if (exitCode === 0)
         return "";
     var err = String(stdout).trim().replace(/^error:\s*/, "");
-    return "Bongo Cat: key hook failed to load: " + (err || "hyprctl exited with code " + exitCode);
+    return failureText(err || "hyprctl exited with code " + exitCode);
+}
+
+// The toast text for a key hook that failed to load for `reason`.
+function failureText(reason) {
+    return "Bongo Cat: key hook failed to load: " + reason;
 }

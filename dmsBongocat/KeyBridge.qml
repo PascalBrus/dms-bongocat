@@ -17,14 +17,18 @@ QtObject {
 
     readonly property bool locked: IdleService.isShellLocked
     // True while hyprctl calls are pending.
-    readonly property bool busy: pending.length > 0 || hyprctl.running
+    readonly property bool busy: pending.length > 0 || current !== null
 
-    readonly property string hookPath: KeyEvents.localPath(Qt.resolvedUrl("bongocat.lua"))
+    property string hookPath: KeyEvents.localPath(Qt.resolvedUrl("bongocat.lua"))
+    // A hyprctl call that hasn't answered by then counts as failed, so the queue goes on.
+    property int callTimeoutMs: 5000
 
     // hyprctl calls run one at a time, in order, so opening the gate can never overtake an
     // injection. The gate value is read when a call starts, so it is always current.
     // Closing the gate on lock skips the queue (closeGateNow).
     property var pending: []
+    // The running call (a Process from `callComponent`), or null.
+    property var current: null
 
     function enqueue(kind) {
         pending = pending.concat([kind]);
@@ -32,33 +36,54 @@ QtObject {
     }
 
     function runNext() {
-        if (hyprctl.running || pending.length === 0)
+        if (current !== null || pending.length === 0)
             return;
         const kind = pending[0];
         pending = pending.slice(1);
-        hyprctl.kind = kind;
-        hyprctl.opensGate = !locked;
-        hyprctl.exitCode = null;
-        hyprctl.output = null;
-        hyprctl.command = ["hyprctl", "eval",
-                           kind === "inject" ? KeyEvents.injectCode(hookPath, !locked) : KeyEvents.gateCode(!locked)];
-        hyprctl.running = true;
+        let code;
+        try {
+            code = kind === "inject" ? KeyEvents.injectCode(hookPath, !locked) : KeyEvents.gateCode(!locked);
+        } catch (e) {
+            report(kind, KeyEvents.failureText(e.message));
+            Qt.callLater(runNext);
+            return;
+        }
+        current = callComponent.createObject(bridge, { kind: kind, opensGate: !locked, command: ["hyprctl", "eval", code] });
+        timeout.restart();
+        current.running = true;
     }
 
-    // Called once both the exit code and all of stdout are in (in either order).
-    function finished() {
-        if (hyprctl.exitCode === null || hyprctl.output === null)
+    // Called by a call once both its exit code and all of stdout are in (in either order).
+    function finished(call) {
+        if (call !== current || call.exitCode === null || call.output === null)
             return;
-        if (hyprctl.kind === "inject") {
-            const message = KeyEvents.failureMessage(hyprctl.output, hyprctl.exitCode);
-            if (message)
-                ToastService.showError(message, "", "", "dmsBongocat");
-        }
+        report(call.kind, KeyEvents.failureMessage(call.output, call.exitCode));
+        endCall();
+    }
+
+    // Gives up on a call that never answered (hyprctl hung or never started).
+    function timedOut() {
+        if (current === null)
+            return;
+        report(current.kind, KeyEvents.failureText("hyprctl did not answer"));
+        endCall();
+    }
+
+    function endCall() {
+        const call = current;
+        current = null;
+        timeout.stop();
         // Locked while this call opened the gate: close it again.
-        if (hyprctl.opensGate && locked)
+        if (call.opensGate && locked)
             closeGateNow();
-        hyprctl.exitCode = null;
+        call.destroy();
         Qt.callLater(runNext);
+    }
+
+    // Failed injections show a toast; gate calls fail quietly.
+    function report(kind, message) {
+        if (kind === "inject" && message)
+            ToastService.showError(message, "", "", "dmsBongocat");
     }
 
     // Turns the gate off right away, alongside whatever call is running.
@@ -83,20 +108,30 @@ QtObject {
     // A child Process dies with us, so stop the hook from a detached one.
     Component.onDestruction: Quickshell.execDetached(["hyprctl", "eval", KeyEvents.stopCode()])
 
-    property Process hyprctl: Process {
-        property string kind: ""
-        property bool opensGate: false
-        property var exitCode: null
-        property var output: null
-        stdout: StdioCollector {
-            onStreamFinished: {
-                bridge.hyprctl.output = text;
-                bridge.finished();
+    property Timer timeout: Timer {
+        interval: bridge.callTimeoutMs
+        onTriggered: bridge.timedOut()
+    }
+
+    // One Process per call, so a late answer from an abandoned call can't be taken for
+    // the next one's.
+    property Component callComponent: Component {
+        Process {
+            id: call
+            property string kind: ""
+            property bool opensGate: false
+            property var exitCode: null
+            property var output: null
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    call.output = text;
+                    bridge.finished(call);
+                }
             }
-        }
-        onExited: (code, status) => {
-            exitCode = code;
-            bridge.finished();
+            onExited: (code, status) => {
+                exitCode = code;
+                bridge.finished(call);
+            }
         }
     }
 

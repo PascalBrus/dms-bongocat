@@ -108,6 +108,30 @@ Item {
             compare(ToastService.errors, ["Bongo Cat: key hook failed to load: cannot open " + hookPath + ": No such file or directory"]);
         }
 
+        function test_aHookPathHyprctlCannotTakeShowsTheErrorAndTheQueueGoesOn() {
+            const b = createTemporaryObject(bridgeComponent, stage, { hookPath: "/odd]==]dir/bongocat.lua" });
+            tryCompare(b, "busy", false);
+            compare(ToastService.errors, ["Bongo Cat: key hook failed to load: unsupported hook path: /odd]==]dir/bongocat.lua"]);
+            Hyprland.rawEvent({ name: "configreloaded", data: "" });
+            IdleService.isShellLocked = true;
+            IdleService.isShellLocked = false;
+            tryCompare(b, "busy", false);
+            compare(FakeCommands.ran, [gateOpen], "later calls still run");
+        }
+
+        function test_aHyprctlCallThatNeverAnswersShowsTheErrorAndTheQueueGoesOn() {
+            FakeCommands.silent = [injectOpen];
+            const b = createTemporaryObject(bridgeComponent, stage, { callTimeoutMs: 50 });
+            Hyprland.rawEvent({ name: "configreloaded", data: "" });
+            tryCompare(b, "busy", false, 1000);
+            compare(ToastService.errors, ["Bongo Cat: key hook failed to load: hyprctl did not answer",
+                                          "Bongo Cat: key hook failed to load: hyprctl did not answer"]);
+            FakeCommands.silent = [];
+            Hyprland.rawEvent({ name: "configreloaded", data: "" });
+            tryCompare(b, "busy", false);
+            compare(ToastService.errors.length, 2, "a working call shows nothing");
+        }
+
         function test_workingInjectionShowsNoToast() {
             FakeCommands.outputs = { [injectOpen]: "ok\n" };
             start();
