@@ -4,6 +4,7 @@ import qs.Common
 import qs.Modules.Plugins
 import "CatLook.js" as CatLook
 import "ColourChoice.js" as ColourChoice
+import "KeyEvents.js" as KeyEvents
 import "Placement.js" as Placement
 
 // The Bongo Cat desktop widget. Wiring only: what to draw lives in CatCanvas and CatLook.
@@ -22,9 +23,45 @@ DesktopPluginComponent {
     CatCanvas {
         objectName: "cat"
         anchors.fill: parent
-        layers: CatLook.restPose()
+        layers: KeyEvents.pose(root.taps, root.now)
         colours: ColourChoice.resolve(CatLook.catColourChoice, root.pluginData?.catColours,
                                       root.pluginData, { isLightMode: Theme.isLightMode })
+    }
+
+    // ---- Keys: placeholder Tap on every press (the real paws come with #19) ----
+
+    property var taps: KeyEvents.idle()
+    property real now: 0
+
+    KeyBridge {
+        onKeyEvent: (category, edge) => {
+            if (edge === "press")
+                root.tapAt(Date.now());
+        }
+    }
+
+    function tapAt(t) {
+        taps = KeyEvents.tap(taps, t);
+        now = t;
+        scheduleLift();
+    }
+
+    function scheduleLift() {
+        const due = KeyEvents.nextDeadline(taps, now);
+        if (due === null) {
+            lift.stop();
+            return;
+        }
+        lift.interval = Math.max(1, due - now);
+        lift.restart();
+    }
+
+    Timer {
+        id: lift
+        onTriggered: {
+            root.now = Date.now();
+            root.scheduleLift();
+        }
     }
 
     // ---- Default spot: top right, below the bar (once per instance) ----
