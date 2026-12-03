@@ -143,10 +143,48 @@ Item {
         function test_aTapLastsAbout100ms() {
             const w = loadWidget();
             const cat = findChild(w, "cat");
-            Hyprland.rawEvent({ name: "custom", data: "bongocat,erase,press" });
+            Hyprland.rawEvent({ name: "custom", data: "bongocat,typing,press" });
             wait(60);
             compare(cat.layers[2], "pawL_down", "still down at 60 ms");
             tryCompare(cat, "layers", ["body", "face_open", "pawL_up", "pawR_up"], 200);
+        }
+
+        function test_eraseTapsAndPullsTheNopeFaceFor400ms() {
+            const w = loadWidget();
+            const cat = findChild(w, "cat");
+            Hyprland.rawEvent({ name: "custom", data: "bongocat,erase,press" });
+            compare(cat.layers, ["body", "face_nope", "pawL_down", "pawR_up"]);
+            tryCompare(cat, "layers", ["body", "face_nope", "pawL_up", "pawR_up"], 300, "paw lifts, face stays");
+            wait(150);
+            compare(cat.layers[1], "face_nope", "still Nope at ~250 ms");
+            tryCompare(cat, "layers", ["body", "face_open", "pawL_up", "pawR_up"], 400, "face ends");
+        }
+
+        function test_repeatedErasesKeepTheNopeFaceUp() {
+            const w = loadWidget({ config: { nopeMs: 200 } });
+            const cat = findChild(w, "cat");
+            for (let i = 0; i < 4; i++) {
+                Hyprland.rawEvent({ name: "custom", data: "bongocat,erase,press" });
+                wait(120);
+                compare(cat.layers[1], "face_nope", "still Nope after Erase " + (i + 1));
+            }
+            tryCompare(cat, "layers", ["body", "face_open", "pawL_up", "pawR_up"], 300);
+        }
+
+        function test_otherKeysDoNotPullTheNopeFace() {
+            const w = loadWidget();
+            const cat = findChild(w, "cat");
+            Hyprland.rawEvent({ name: "custom", data: "bongocat,typing,press" });
+            compare(cat.layers[1], "face_open");
+        }
+
+        function test_theNopeFaceSettingChangesTheDurationLive() {
+            const w = loadWidget({ config: { nopeMs: 2000 } });
+            const cat = findChild(w, "cat");
+            w.instanceData = { config: { nopeMs: 100 } };
+            Hyprland.rawEvent({ name: "custom", data: "bongocat,erase,press" });
+            compare(cat.layers[1], "face_nope");
+            tryVerify(() => cat.layers[1] === "face_open", 300, "ends after the new 100 ms");
         }
 
         function test_releasesDoNotTap() {
