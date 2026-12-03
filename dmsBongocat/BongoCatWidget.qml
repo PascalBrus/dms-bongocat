@@ -92,7 +92,9 @@ DesktopPluginComponent {
 
     property var sleep: SleepModel.awake(Date.now(), Math.random())
     readonly property var sleepTiming: SleepModel.timing(pluginData)
-    onSleepTimingChanged: tickSleep()
+    // Later, not now: tickSleep writes `now`, which the layers binding reading sleepTiming
+    // depends on (a binding loop).
+    onSleepTimingChanged: Qt.callLater(tickSleep)
     Component.onCompleted: tickSleep()
 
     function wake() {

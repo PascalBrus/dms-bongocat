@@ -32,6 +32,7 @@ Item {
         when: windowShown
 
         function init() {
+            failOnWarning(/Binding loop/);
             FakeCommands.reset();
             FakeCommands.outputs = { "hyprctl -j monitors": stage.monitorsJson };
             SessionData.desktopWidgetInstancePositions = {};
