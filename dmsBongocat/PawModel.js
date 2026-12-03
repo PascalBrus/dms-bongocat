@@ -9,6 +9,7 @@
 //   holds        the held paws ("left"/"right") in the order their Modifiers came down
 //   extraHolds   Modifiers held beyond the two paws, released before any paw lifts
 .pragma library
+.import "KeyEvents.js" as KeyEvents
 
 // The Tap timer slider (Setting.js).
 var tapTimer = { key: "tapTimer", label: "Tap timer", description: "How long a paw stays down for each key.",
@@ -47,7 +48,7 @@ function takeTurn(s, free) {
 function press(state, category, now, tapMs) {
     var s = copy(state);
     var free = freeSides(s);
-    if (category === "modifier") {
+    if (category === KeyEvents.categories.modifier) {
         if (!free.length) {
             s.extraHolds++;
             return s;
@@ -58,7 +59,7 @@ function press(state, category, now, tapMs) {
         return s;
     }
     var down = free.filter(function (side) { return isDown(s[side], now); });
-    var slam = category === "space" || category === "enter";
+    var slam = category === KeyEvents.categories.space || category === KeyEvents.categories.enter;
     var tapped;
     if (slam || down.length === free.length)
         tapped = free;                                   // Slam, or restart every tapped paw
@@ -73,7 +74,7 @@ function press(state, category, now, tapMs) {
 // A key of `category` released at `now`. Only Modifiers send releases; without knowing
 // which Modifier it was, the most recently held paw lifts.
 function release(state, category, now) {
-    if (category !== "modifier")
+    if (category !== KeyEvents.categories.modifier)
         return state;
     var s = copy(state);
     if (s.extraHolds > 0) {

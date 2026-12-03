@@ -5,6 +5,7 @@ import qs.Modules.Plugins
 import "Background.js" as Background
 import "CatLook.js" as CatLook
 import "ColourChoice.js" as ColourChoice
+import "KeyEvents.js" as KeyEvents
 import "NopeFace.js" as NopeFace
 import "PawModel.js" as PawModel
 import "Placement.js" as Placement
@@ -59,33 +60,42 @@ DesktopPluginComponent {
         }
     }
 
-    function react(category, edge, t) {
-        if (edge === "press" && category === "erase")
-            nope = NopeFace.erase(nope, t, Setting.value(NopeFace.duration, pluginData?.[NopeFace.duration.key]));
-        paws = edge === "press"
-            ? PawModel.press(paws, category, t, Setting.value(PawModel.tapTimer, pluginData?.[PawModel.tapTimer.key]))
-            : PawModel.release(paws, category, t);
-        now = t;
-        scheduleLift();
+    // A slider setting's value (Setting.js) from pluginData.
+    function setting(s) {
+        return Setting.value(s, pluginData?.[s.key]);
     }
 
-    function scheduleLift() {
-        // The Tap's deadline and the Nope face's share one timer.
-        const due = [PawModel.nextDeadline(paws, now), NopeFace.nextDeadline(nope, now)]
-            .filter(d => d !== null).reduce((a, b) => Math.min(a, b), Infinity);
-        if (due === Infinity) {
-            deadlineTimer.stop();
+    function react(category, edge, t) {
+        if (edge === "press" && category === KeyEvents.categories.erase)
+            nope = NopeFace.erase(nope, t, setting(NopeFace.duration));
+        paws = edge === "press"
+            ? PawModel.press(paws, category, t, setting(PawModel.tapTimer))
+            : PawModel.release(paws, category, t);
+        now = t;
+        scheduleDeadline();
+    }
+
+    // The Tap's deadline and the Nope face's share one timer.
+    function scheduleDeadline() {
+        const due = [PawModel.nextDeadline(paws, now), NopeFace.nextDeadline(nope, now)].filter(d => d !== null);
+        runAt(deadlineTimer, due.length ? Math.min(...due) : null);
+    }
+
+    // Fires `timer` once at time `due` (ms, like `now`), or stops it for null.
+    function runAt(timer, due) {
+        if (due === null) {
+            timer.stop();
             return;
         }
-        deadlineTimer.interval = Math.max(1, due - now);
-        deadlineTimer.restart();
+        timer.interval = Math.max(1, due - now);
+        timer.restart();
     }
 
     Timer {
         id: deadlineTimer
         onTriggered: {
             root.now = Date.now();
-            root.scheduleLift();
+            root.scheduleDeadline();
         }
     }
 
@@ -106,13 +116,7 @@ DesktopPluginComponent {
     function tickSleep() {
         now = Date.now();
         sleep = SleepModel.advance(sleep, now, Math.random());
-        const due = SleepModel.nextDeadline(sleep, now, sleepTiming);
-        if (due === null) {
-            doze.stop();
-            return;
-        }
-        doze.interval = Math.max(1, due - now);
-        doze.restart();
+        runAt(doze, SleepModel.nextDeadline(sleep, now, sleepTiming));
     }
 
     Timer {
@@ -133,14 +137,18 @@ DesktopPluginComponent {
     function startPlacement() {
         if (!screen || !instanceId || monitors.running)
             return;
-        if (SessionData.desktopWidgetInstancePositions[instanceId]?.[positionKey]?.bongoCatPlaced)
+        if (storedPosition()?.bongoCatPlaced)
             return;
         monitors.running = true;
     }
 
+    // What DMS has saved for this instance on this screen (or synced), if anything.
+    function storedPosition() {
+        return SessionData.desktopWidgetInstancePositions[instanceId]?.[positionKey];
+    }
+
     function place(monitorsJson) {
-        const stored = SessionData.desktopWidgetInstancePositions[instanceId]?.[positionKey];
-        const spot = Placement.defaultSpot(stored, {
+        const spot = Placement.defaultSpot(storedPosition(), {
             reservedTop: Placement.reservedTop(monitorsJson, screen.name),
             gap: Theme.spacingM,
             synced: syncPosition,

@@ -2,7 +2,12 @@
 // and the node tests.
 .pragma library
 
-var categories = { space: true, enter: true, erase: true, typing: true, modifier: true };
+// The key category names, as the hook sends them (bongocat.lua).
+var categories = { space: "space", enter: "enter", erase: "erase", typing: "typing", modifier: "modifier" };
+
+function isCategory(name) {
+    return Object.prototype.hasOwnProperty.call(categories, name);
+}
 
 // One Hyprland raw event (`name>>data` on socket2) -> what the cat does with it:
 //   { kind: "key", category, edge }  for `custom>>bongocat,<category>,<press|release>`
@@ -14,10 +19,10 @@ function parse(name, data, locked) {
     if (name !== "custom" || locked)
         return null;
     var parts = String(data).split(",");
-    if (parts.length !== 3 || parts[0] !== "bongocat" || !categories[parts[1]])
+    if (parts.length !== 3 || parts[0] !== "bongocat" || !isCategory(parts[1]))
         return null;
     var edge = parts[2];
-    if (edge !== "press" && !(edge === "release" && parts[1] === "modifier"))
+    if (edge !== "press" && !(edge === "release" && parts[1] === categories.modifier))
         return null;
     return { kind: "key", category: parts[1], edge: edge };
 }

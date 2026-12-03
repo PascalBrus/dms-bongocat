@@ -30,6 +30,7 @@ test('other events and malformed bongocat events are ignored', () => {
     ['custom', 'bongocat,typing'],
     ['custom', 'bongocat,typing,press,123'],
     ['custom', 'bongocat,letter,press'],
+    ['custom', 'bongocat,toString,press'],
     ['custom', 'bongocat,typing,hold'],
     ['custom', 'bongocat,typing,release'],
     ['custom', ''],
