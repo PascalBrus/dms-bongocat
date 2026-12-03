@@ -8,13 +8,13 @@ Item {
     height: 300
 
     Component {
-        id: serviceComponent
-        FakePluginService {}
+        id: settingsComponent
+        BongoCatSettings {}
     }
 
     Component {
-        id: settingsComponent
-        BongoCatSettings {}
+        id: fakeServiceComponent
+        FakePluginService {}
     }
 
     TestCase {
@@ -25,6 +25,30 @@ Item {
             compare(page.pluginId, "dmsBongocat");
             compare(page.children[0].text,
                     "Turn on <i>Show on overlay</i> and <i>Click through</i> in this widget's DMS settings.");
+        }
+
+        function test_pageHasTheNopeFaceSlider() {
+            const page = createTemporaryObject(settingsComponent, parent);
+            const s = findChild(page, "nopeFace");
+            verify(s, "Nope face slider on the page");
+            compare(s.settingKey, "nopeMs");
+            compare(s.label, "Nope face (default 400 ms)");
+            compare(s.minimum, 100);
+            compare(s.maximum, 2000);
+            compare(s.defaultValue, 400);
+            compare(s.value, 400);
+            compare(s.unit, "ms");
+        }
+
+        function test_theNopeFaceSliderSavesIn50msSteps() {
+            const service = createTemporaryObject(fakeServiceComponent, parent);
+            const page = createTemporaryObject(settingsComponent, parent, { pluginService: service });
+            const s = findChild(page, "nopeFace");
+            s.value = 772;
+            compare(s.value, 750);
+            compare(service.store.nopeMs, 750);
+            s.value = 1776;
+            compare(service.store.nopeMs, 1800);
         }
 
         function test_pageHasTheCatColoursChoice() {
@@ -46,7 +70,7 @@ Item {
 
         // Opens the page the way DMS does: create it, then hand it the pluginService.
         function openPage(stored) {
-            service = createTemporaryObject(serviceComponent, parent, { store: stored || {} });
+            service = createTemporaryObject(fakeServiceComponent, parent, { store: stored || {} });
             const page = createTemporaryObject(settingsComponent, parent);
             page.pluginService = service;
             tryVerify(() => backgroundPicker(page).isInitialized, 1000, "picker loaded");

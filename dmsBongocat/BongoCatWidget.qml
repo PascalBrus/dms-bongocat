@@ -6,6 +6,7 @@ import "Background.js" as Background
 import "CatLook.js" as CatLook
 import "ColourChoice.js" as ColourChoice
 import "KeyEvents.js" as KeyEvents
+import "NopeFace.js" as NopeFace
 import "Placement.js" as Placement
 
 // The Bongo Cat desktop widget. Wiring only: what to draw lives in CatCanvas and CatLook.
@@ -34,7 +35,7 @@ DesktopPluginComponent {
     CatCanvas {
         objectName: "cat"
         anchors.fill: parent
-        layers: KeyEvents.pose(root.taps, root.now)
+        layers: NopeFace.face(root.nope, root.now, KeyEvents.pose(root.taps, root.now))
         colours: ColourChoice.resolve(CatLook.catColourChoice, root.pluginData?.catColours,
                                       root.pluginData, { isLightMode: Theme.isLightMode })
     }
@@ -46,10 +47,17 @@ DesktopPluginComponent {
 
     KeyBridge {
         onKeyEvent: (category, edge) => {
-            if (edge === "press")
-                root.tapAt(Date.now());
+            if (edge !== "press")
+                return;
+            const t = Date.now();
+            if (category === "erase")
+                root.nope = NopeFace.erase(root.nope, t, NopeFace.durationMs(root.pluginData?.nopeMs));
+            root.tapAt(t);
         }
     }
+
+    // Erase: the Nope face, on top of the Tap.
+    property var nope: NopeFace.none()
 
     function tapAt(t) {
         taps = KeyEvents.tap(taps, t);
@@ -58,8 +66,10 @@ DesktopPluginComponent {
     }
 
     function scheduleLift() {
-        const due = KeyEvents.nextDeadline(taps, now);
-        if (due === null) {
+        // The Tap's deadline and the Nope face's share one timer.
+        const due = [KeyEvents.nextDeadline(taps, now), NopeFace.nextDeadline(nope, now)]
+            .filter(d => d !== null).reduce((a, b) => Math.min(a, b), Infinity);
+        if (due === Infinity) {
             lift.stop();
             return;
         }

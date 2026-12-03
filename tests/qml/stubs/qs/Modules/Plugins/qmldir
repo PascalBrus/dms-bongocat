@@ -3,4 +3,5 @@ DesktopPluginComponent 1.0 DesktopPluginComponent.qml
 PluginSettings 1.0 PluginSettings.qml
 SelectionSetting 1.0 SelectionSetting.qml
 ColorSetting 1.0 ColorSetting.qml
+SliderSetting 1.0 SliderSetting.qml
 ToggleSetting 1.0 ToggleSetting.qml
