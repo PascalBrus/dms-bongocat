@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell.Io
 import qs.Common
 import qs.Modules.Plugins
+import "Background.js" as Background
 import "CatLook.js" as CatLook
 import "ColourChoice.js" as ColourChoice
 import "KeyEvents.js" as KeyEvents
@@ -19,6 +20,16 @@ DesktopPluginComponent {
     property real defaultHeight: 144
     minWidth: 64
     minHeight: 48
+
+    // The Background card: DMS's desktop-widget frame is transparent, so we draw it.
+    Rectangle {
+        objectName: "background"
+        anchors.fill: parent
+        visible: root.pluginData?.background ?? false
+        radius: Theme.cornerRadius
+        color: ColourChoice.resolve(Background.backgroundColourChoice, root.pluginData?.backgroundColour,
+                                    root.pluginData, { surfaceContainer: Theme.surfaceContainer }).background
+    }
 
     CatCanvas {
         objectName: "cat"
