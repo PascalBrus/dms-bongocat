@@ -1,7 +1,8 @@
 import QtQuick
 
 // The storage logic of DMS 2.1.2 SliderSetting.qml, without the DSlider UI (which has no
-// step: SliderSetting doesn't forward it). The user dragging is `value = <int>`.
+// step: SliderSetting doesn't forward it). The user dragging is `value = <int>`. Like the
+// real one, `value` is not clamped to minimum/maximum.
 Column {
     id: root
 

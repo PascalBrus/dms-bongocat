@@ -120,5 +120,32 @@ Item {
             compare(service.store.backgroundColour, "custom");
             compare(service.store.backgroundCustom, "#123456");
         }
+
+        function test_pageHasTheSleepSlidersWithDefaultsInTheLabels() {
+            const page = createTemporaryObject(settingsComponent, parent);
+            const drowsy = findChild(page, "drowsyAfter");
+            const asleep = findChild(page, "asleepAfter");
+            verify(drowsy && asleep, "both sleep sliders on the page");
+            compare([drowsy.settingKey, drowsy.label, drowsy.minimum, drowsy.maximum, drowsy.defaultValue, drowsy.unit],
+                    ["drowsyAfter", "Drowsy after (default 15 s)", 5, 120, 15, "s"]);
+            compare([asleep.settingKey, asleep.label, asleep.minimum, asleep.maximum, asleep.defaultValue, asleep.unit],
+                    ["asleepAfter", "Asleep after (default 60 s)", 30, 600, 60, "s"]);
+        }
+
+        function test_asleepCanNeverBeSetAtOrBelowDrowsy() {
+            const store = createTemporaryObject(fakeServiceComponent, parent);
+            const page = createTemporaryObject(settingsComponent, parent, { pluginService: store });
+            const drowsy = findChild(page, "drowsyAfter");
+            const asleep = findChild(page, "asleepAfter");
+            drowsy.value = 45;
+            compare(asleep.minimum, 46, "minimum tracks Drowsy");
+            compare(asleep.value, 60, "a valid Asleep value is kept");
+            drowsy.value = 100;
+            compare(asleep.minimum, 101);
+            compare(asleep.value, 101, "Asleep is pushed above Drowsy");
+            compare(store.loadPluginData("dmsBongocat", "asleepAfter", 0), 101, "and saved");
+            drowsy.value = 10;
+            compare(asleep.minimum, 30, "never below its own 30 s floor");
+        }
     }
 }

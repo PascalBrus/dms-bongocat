@@ -242,6 +242,28 @@ Item {
             IdleService.isShellLocked = false;
         }
 
+        // Sub-second stage times keep this fast; the slider limits are SleepModel's job.
+        function test_catTurnsDrowsyThenAsleepAndAnyKeyWakesIt() {
+            const w = loadWidget({ config: { drowsyAfter: 0.2, asleepAfter: 0.4 } });
+            const cat = findChild(w, "cat");
+            tryVerify(() => cat.layers[1] === "face_drowsy", 1000, "Drowsy");
+            verify(cat.layers.indexOf("zzz") === -1, "no z bubble while Drowsy");
+            tryVerify(() => cat.layers[1] === "face_asleep", 1000, "Asleep");
+            compare(cat.layers[cat.layers.length - 1], "zzz", "z bubble on top");
+            Hyprland.rawEvent({ name: "custom", data: "bongocat,modifier,press" });
+            compare(cat.layers, ["body", "face_open", "pawL_down", "pawR_up"], "a Modifier wakes it into the paw pose");
+            tryVerify(() => cat.layers[1] === "face_drowsy", 1000, "dozes off again");
+        }
+
+        function test_changingTheSleepTimesAppliesLive() {
+            const w = loadWidget({ config: { drowsyAfter: 60, asleepAfter: 120 } });
+            const cat = findChild(w, "cat");
+            wait(100);
+            compare(cat.layers[1], "face_open");
+            w.instanceData = { config: { drowsyAfter: 0.05, asleepAfter: 0.1 } };
+            tryVerify(() => cat.layers[1] === "face_asleep", 1000);
+        }
+
         function test_syncedPositionIsStoredAsScreenFractions() {
             loadWidget({ config: { syncPositionAcrossScreens: true } });
             tryVerify(() => SessionData.desktopWidgetInstancePositions.inst1?._synced?.bongoCatPlaced === true);
