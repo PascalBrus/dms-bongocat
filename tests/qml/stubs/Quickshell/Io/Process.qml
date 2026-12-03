@@ -1,0 +1,22 @@
+import QtQuick
+
+// Runs nothing: answers from FakeCommands on the next event loop turn, like a quick process.
+QtObject {
+    id: proc
+    property var command: []
+    property bool running: false
+    property var stdout: null
+    signal exited(int exitCode, int exitStatus)
+
+    onRunningChanged: if (running) Qt.callLater(finish)
+
+    function finish() {
+        const text = FakeCommands.run(command);
+        if (stdout) {
+            stdout.text = text;
+            stdout.streamFinished();
+        }
+        running = false;
+        exited(0, 0);
+    }
+}

@@ -1,0 +1,102 @@
+import QtQuick
+import QtTest
+import qs.Common
+import Quickshell.Io
+import "../../dmsBongocat"
+
+Item {
+    id: stage
+    width: 400
+    height: 300
+
+    // A colour the cat never uses: wherever it shows through, the widget is transparent.
+    Rectangle {
+        anchors.fill: parent
+        color: "#00ff00"
+    }
+
+    readonly property string monitorsJson: JSON.stringify([
+        { name: "DP-1", width: 5120, height: 1440, reserved: [0, 66, 0, 0] }
+    ])
+    readonly property var screenDP1: ({ name: "DP-1", width: 5120, height: 1440 })
+
+    Component {
+        id: widgetComponent
+        BongoCatWidget {}
+    }
+
+    TestCase {
+        name: "BongoCatWidget"
+        when: windowShown
+
+        function init() {
+            FakeCommands.reset();
+            FakeCommands.outputs = { "hyprctl -j monitors": stage.monitorsJson };
+            SessionData.desktopWidgetInstancePositions = {};
+        }
+
+        // Loads the widget the way DMS does: create, then inject instance, size and screen.
+        function loadWidget(opts) {
+            const w = createTemporaryObject(widgetComponent, stage);
+            w.pluginId = "dmsBongocat";
+            w.instanceId = "inst1";
+            w.instanceData = { config: opts?.config ?? {} };
+            w.width = w.defaultWidth;
+            w.height = w.defaultHeight;
+            w.screen = stage.screenDP1;
+            return w;
+        }
+
+        function test_defaultSizeMatchesTheArtAspect() {
+            const w = loadWidget();
+            compare(w.defaultWidth * 24, w.defaultHeight * 32);
+        }
+
+        function test_drawsTheRestPoseInMocha() {
+            const w = loadWidget();
+            const cat = findChild(w, "cat");
+            verify(cat, "widget holds a CatCanvas");
+            compare(cat.layers, ["body", "face_open", "pawL_up", "pawR_up"]);
+            compare(cat.colours.outline, "#11111b");
+            compare(cat.colours.fill, "#cdd6f4");
+            compare(cat.colours.accent, "#f5c2e7");
+            compare(cat.colours.desk, "#45475a");
+        }
+
+        function test_noBackgroundAroundTheCat() {
+            const w = loadWidget();
+            waitForRendering(w);
+            const img = grabImage(w);
+            compare(String(img.pixel(1, 1)), "#00ff00", "top-left corner shows what is beneath");
+            compare(String(img.pixel(w.width - 2, 1)), "#00ff00", "top-right corner shows what is beneath");
+        }
+
+        function test_newWidgetMovesToTopRightBelowTheBar() {
+            SessionData.desktopWidgetInstancePositions = {
+                inst1: { "DP-1": { x: 0, y: 0, anchorX: "center", anchorY: "center", width: 192, height: 144 } }
+            };
+            loadWidget();
+            tryVerify(() => SessionData.desktopWidgetInstancePositions.inst1["DP-1"].bongoCatPlaced === true);
+            const pos = SessionData.desktopWidgetInstancePositions.inst1["DP-1"];
+            compare(pos.anchorX, "end");
+            compare(pos.x, 12, "one DMS spacing from the right edge");
+            compare(pos.y, 66 + 12, "one DMS spacing below the bar");
+            compare(pos.anchorY, undefined);
+            compare(pos.width, 192, "size kept");
+        }
+
+        function test_placedWidgetStaysWhereTheUserMovedIt() {
+            const moved = { x: 300, y: 700, bongoCatPlaced: true };
+            SessionData.desktopWidgetInstancePositions = { inst1: { "DP-1": moved } };
+            loadWidget();
+            wait(50);
+            compare(SessionData.desktopWidgetInstancePositions.inst1["DP-1"], moved);
+        }
+
+        function test_syncedPositionIsStoredAsScreenFractions() {
+            loadWidget({ config: { syncPositionAcrossScreens: true } });
+            tryVerify(() => SessionData.desktopWidgetInstancePositions.inst1?._synced?.bongoCatPlaced === true);
+            compare(SessionData.desktopWidgetInstancePositions.inst1._synced.y, 78 / 1440);
+        }
+    }
+}

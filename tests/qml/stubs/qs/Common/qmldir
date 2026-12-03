@@ -1,0 +1,4 @@
+module qs.Common
+singleton SessionData 1.0 SessionData.qml
+singleton SettingsData 1.0 SettingsData.qml
+singleton Theme 1.0 Theme.qml
