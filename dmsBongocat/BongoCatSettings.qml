@@ -5,6 +5,7 @@ import qs.DCommon.Widgets
 import "Background.js" as Background
 import "CatLook.js" as CatLook
 import "NopeFace.js" as NopeFace
+import "PawModel.js" as PawModel
 import "SleepModel.js" as SleepModel
 
 // Shown per widget under Settings -> Desktop Widgets -> Bongo Cat, above DMS's own
@@ -20,6 +21,23 @@ PluginSettings {
         text: "Turn on <i>Show on overlay</i> and <i>Click through</i> in this widget's DMS settings."
         font.pixelSize: Theme.fontSizeSmall
         color: Theme.surfaceVariantText
+    }
+
+    SliderSetting {
+        objectName: "tapTimer"
+        settingKey: PawModel.tapTimer.key
+        label: "Tap timer (default " + PawModel.tapTimer.defaultValue + " ms)"
+        description: "How long a paw stays down for each key."
+        minimum: PawModel.tapTimer.minimum
+        maximum: PawModel.tapTimer.maximum
+        defaultValue: PawModel.tapTimer.defaultValue
+        unit: "ms"
+        // DMS's SliderSetting has no step: snap to 10 ms (the snapped value saves too).
+        onValueChanged: {
+            const snapped = PawModel.tapMs(value);
+            if (snapped !== value)
+                value = snapped;
+        }
     }
 
     SliderSetting {

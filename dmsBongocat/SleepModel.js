@@ -1,6 +1,6 @@
 // The sleep stages (Idle with random blinks, Drowsy, Asleep) as a function of time since
 // the last keypress. Pure JS, shared by QML and the node tests. Time-driven like
-// KeyEvents.js: the state holds timestamps, and the widget asks what to draw at `now`.
+// PawModel.js: the state holds timestamps, and the widget asks what to draw at `now`.
 // Randomness comes in as a draw in [0, 1) so tests can pin it.
 .pragma library
 

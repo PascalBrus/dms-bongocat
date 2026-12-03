@@ -168,24 +168,63 @@ Item {
             compare(SessionData.desktopWidgetInstancePositions.inst1["DP-1"], moved);
         }
 
+        function key(category, edge) {
+            Hyprland.rawEvent({ name: "custom", data: "bongocat," + category + "," + (edge ?? "press") });
+        }
+
+        function pawsOf(cat) {
+            return [cat.layers[cat.layers.length - 2], cat.layers[cat.layers.length - 1]];
+        }
+
         function test_typingTapsAlternatingPawsThatLiftAfter100ms() {
             const w = loadWidget();
             const cat = findChild(w, "cat");
-            Hyprland.rawEvent({ name: "custom", data: "bongocat,typing,press" });
-            compare(cat.layers, ["body", "face_open", "pawL_down", "pawR_up"]);
-            tryCompare(cat, "layers", ["body", "face_open", "pawL_up", "pawR_up"], 300, "paw lifts");
-            Hyprland.rawEvent({ name: "custom", data: "bongocat,space,press" });
-            compare(cat.layers, ["body", "face_open", "pawL_up", "pawR_down"]);
-            tryCompare(cat, "layers", ["body", "face_open", "pawL_up", "pawR_up"], 300, "paw lifts");
+            key("typing");
+            compare(pawsOf(cat), ["pawL_down", "pawR_up"]);
+            tryVerify(() => pawsOf(cat)[0] === "pawL_up", 300, "paw lifts");
+            key("erase");
+            compare(pawsOf(cat), ["pawL_up", "pawR_down"]);
+            tryVerify(() => pawsOf(cat)[1] === "pawR_up", 300, "paw lifts");
         }
 
-        function test_aTapLastsAbout100ms() {
+        function test_aTapLastsAbout100msByDefault() {
             const w = loadWidget();
             const cat = findChild(w, "cat");
-            Hyprland.rawEvent({ name: "custom", data: "bongocat,typing,press" });
+            key("typing");
             wait(60);
-            compare(cat.layers[2], "pawL_down", "still down at 60 ms");
-            tryCompare(cat, "layers", ["body", "face_open", "pawL_up", "pawR_up"], 200);
+            compare(pawsOf(cat)[0], "pawL_down", "still down at 60 ms");
+            tryVerify(() => pawsOf(cat)[0] === "pawL_up", 200);
+        }
+
+        function test_spaceSlamsBothPaws() {
+            const w = loadWidget();
+            const cat = findChild(w, "cat");
+            key("space");
+            compare(pawsOf(cat), ["pawL_down", "pawR_down"]);
+            tryVerify(() => pawsOf(cat)[0] === "pawL_up" && pawsOf(cat)[1] === "pawR_up", 300);
+        }
+
+        function test_aModifierHoldsAPawUntilItsRelease() {
+            const w = loadWidget();
+            const cat = findChild(w, "cat");
+            key("modifier");
+            compare(pawsOf(cat), ["pawL_down", "pawR_up"]);
+            key("enter");
+            compare(pawsOf(cat), ["pawL_down", "pawR_down"], "the free paw Slams");
+            wait(250);
+            compare(pawsOf(cat), ["pawL_down", "pawR_up"], "held paw stays down");
+            key("modifier", "release");
+            compare(pawsOf(cat), ["pawL_up", "pawR_up"]);
+        }
+
+        function test_theTapTimerSettingChangesTapsLive() {
+            const w = loadWidget();
+            const cat = findChild(w, "cat");
+            w.instanceData = { config: { tapTimer: 300 } };
+            key("typing");
+            wait(200);
+            compare(pawsOf(cat)[0], "pawL_down", "still down at 200 ms with a 300 ms timer");
+            tryVerify(() => pawsOf(cat)[0] === "pawL_up", 300);
         }
 
         function test_eraseTapsAndPullsTheNopeFaceFor400ms() {
@@ -229,7 +268,7 @@ Item {
         function test_releasesDoNotTap() {
             const w = loadWidget();
             const cat = findChild(w, "cat");
-            Hyprland.rawEvent({ name: "custom", data: "bongocat,modifier,release" });
+            key("modifier", "release");
             compare(cat.layers, ["body", "face_open", "pawL_up", "pawR_up"]);
         }
 

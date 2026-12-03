@@ -5,8 +5,8 @@ import qs.Modules.Plugins
 import "Background.js" as Background
 import "CatLook.js" as CatLook
 import "ColourChoice.js" as ColourChoice
-import "KeyEvents.js" as KeyEvents
 import "NopeFace.js" as NopeFace
+import "PawModel.js" as PawModel
 import "Placement.js" as Placement
 import "SleepModel.js" as SleepModel
 
@@ -38,40 +38,39 @@ DesktopPluginComponent {
         anchors.fill: parent
         // Nope goes on last: it overrides the sleep faces while active.
         layers: NopeFace.face(root.nope, root.now,
-                              SleepModel.dress(KeyEvents.pose(root.taps, root.now), root.sleep, root.now, root.sleepTiming))
+                              SleepModel.dress(["body", "face_open"].concat(PawModel.layers(root.paws, root.now)),
+                                               root.sleep, root.now, root.sleepTiming))
         colours: ColourChoice.resolve(CatLook.catColourChoice, root.pluginData?.catColours,
                                       root.pluginData, { isLightMode: Theme.isLightMode })
     }
 
-    // ---- Keys: placeholder Tap on every press (the real paws come with #19) ----
+    // ---- Keys: PawModel moves the paws, Erase also pulls the Nope face ----
 
-    property var taps: KeyEvents.idle()
+    property var paws: PawModel.rest()
+    property var nope: NopeFace.none()
     property real now: 0
 
     KeyBridge {
         onKeyEvent: (category, edge) => {
-            if (edge !== "press")
-                return;
-            root.wake();
-            const t = Date.now();
-            if (category === "erase")
-                root.nope = NopeFace.erase(root.nope, t, NopeFace.durationMs(root.pluginData?.nopeMs));
-            root.tapAt(t);
+            if (edge === "press")
+                root.wake();
+            root.keyAt(category, edge, Date.now());
         }
     }
 
-    // Erase: the Nope face, on top of the Tap.
-    property var nope: NopeFace.none()
-
-    function tapAt(t) {
-        taps = KeyEvents.tap(taps, t);
+    function keyAt(category, edge, t) {
+        if (edge === "press" && category === "erase")
+            nope = NopeFace.erase(nope, t, NopeFace.durationMs(pluginData?.nopeMs));
+        paws = edge === "press"
+            ? PawModel.press(paws, category, t, PawModel.tapMs(pluginData?.tapTimer))
+            : PawModel.release(paws, category, t);
         now = t;
         scheduleLift();
     }
 
     function scheduleLift() {
         // The Tap's deadline and the Nope face's share one timer.
-        const due = [KeyEvents.nextDeadline(taps, now), NopeFace.nextDeadline(nope, now)]
+        const due = [PawModel.nextDeadline(paws, now), NopeFace.nextDeadline(nope, now)]
             .filter(d => d !== null).reduce((a, b) => Math.min(a, b), Infinity);
         if (due === Infinity) {
             lift.stop();
