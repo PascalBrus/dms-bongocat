@@ -26,12 +26,15 @@ Window {
     property int paletteIndex: 0
     property int bgIndex: 0
 
+    // Catppuccin Mocha: outline crust, fill text, accent pink, desk surface1
     readonly property var palettes: [
+        { name: "Catppuccin Mocha", outline: "#11111b", fill: "#cdd6f4", accent: "#f5c2e7", desk: "#45475a" },
         { name: "Classic",        outline: "#1b1b1f", fill: "#fafafa", accent: "#f4a6b8", desk: "#d8b48c" },
         { name: "Material dark",  outline: "#e6e0e9", fill: "#2b2930", accent: "#d0bcff", desk: "#49454f" },
         { name: "Material light", outline: "#1d1b20", fill: "#fef7ff", accent: "#6750a4", desk: "#e8def8" }
     ]
     readonly property var backgrounds: [
+        { name: "Mocha base", color: "#1e1e2e" },
         { name: "Dusk", color: "#5a6e8c" },
         { name: "Dark", color: "#141218" },
         { name: "Light", color: "#f3f0f4" }
