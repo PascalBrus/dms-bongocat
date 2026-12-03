@@ -6,6 +6,7 @@ import "CatLook.js" as CatLook
 import "ColourChoice.js" as ColourChoice
 import "KeyEvents.js" as KeyEvents
 import "Placement.js" as Placement
+import "SleepModel.js" as SleepModel
 
 // The Bongo Cat desktop widget. Wiring only: what to draw lives in CatCanvas and CatLook.
 DesktopPluginComponent {
@@ -23,7 +24,7 @@ DesktopPluginComponent {
     CatCanvas {
         objectName: "cat"
         anchors.fill: parent
-        layers: KeyEvents.pose(root.taps, root.now)
+        layers: SleepModel.dress(KeyEvents.pose(root.taps, root.now), root.sleep, root.now, root.sleepTiming)
         colours: ColourChoice.resolve(CatLook.catColourChoice, root.pluginData?.catColours,
                                       root.pluginData, { isLightMode: Theme.isLightMode })
     }
@@ -35,8 +36,10 @@ DesktopPluginComponent {
 
     KeyBridge {
         onKeyEvent: (category, edge) => {
-            if (edge === "press")
+            if (edge === "press") {
+                root.wake();
                 root.tapAt(Date.now());
+            }
         }
     }
 
@@ -62,6 +65,35 @@ DesktopPluginComponent {
             root.now = Date.now();
             root.scheduleLift();
         }
+    }
+
+    // ---- Sleep: Idle blinks, Drowsy, Asleep; any press wakes (SleepModel.js) ----
+
+    property var sleep: SleepModel.awake(Date.now(), Math.random())
+    readonly property var sleepTiming: SleepModel.timing(pluginData)
+    onSleepTimingChanged: tickSleep()
+    Component.onCompleted: tickSleep()
+
+    function wake() {
+        sleep = SleepModel.keyPressed(sleep, Date.now(), Math.random());
+        tickSleep();
+    }
+
+    function tickSleep() {
+        now = Date.now();
+        sleep = SleepModel.advance(sleep, now, Math.random());
+        const due = SleepModel.nextDeadline(sleep, now, sleepTiming);
+        if (due === null) {
+            doze.stop();
+            return;
+        }
+        doze.interval = Math.max(1, due - now);
+        doze.restart();
+    }
+
+    Timer {
+        id: doze
+        onTriggered: root.tickSleep()
     }
 
     // ---- Default spot: top right, below the bar (once per instance) ----
