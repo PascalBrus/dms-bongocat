@@ -105,8 +105,24 @@ QtObject {
         started = true;
         enqueue("inject");
     }
-    // A child Process dies with us, so stop the hook from a detached one.
-    Component.onDestruction: Quickshell.execDetached(["hyprctl", "eval", KeyEvents.stopCode()])
+    // Stops the hook, once. A child Process dies with us, so this uses a detached one.
+    property bool stopped: false
+    function stopHook() {
+        if (stopped)
+            return;
+        stopped = true;
+        Quickshell.execDetached(["hyprctl", "eval", KeyEvents.stopCode()]);
+    }
+    Component.onDestruction: stopHook()
+    // Quickshell has no quit signal of its own; on a clean shell quit, stop the hook before
+    // teardown rather than relying on destruction alone. A crash or SIGKILL runs neither
+    // (accepted risk, ADR 0001).
+    property Connections quit: Connections {
+        target: Qt.application
+        function onAboutToQuit() {
+            bridge.stopHook();
+        }
+    }
 
     property Timer timeout: Timer {
         interval: bridge.callTimeoutMs

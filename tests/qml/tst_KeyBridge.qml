@@ -144,5 +144,14 @@ Item {
             b.destroy();
             tryCompare(FakeCommands, "detached", [stop]);
         }
+
+        function test_quittingTheShellStopsTheHookOnce() {
+            const b = start();
+            Qt.application.aboutToQuit();
+            compare(FakeCommands.detached, [stop], "stopped before teardown");
+            b.destroy();
+            wait(0);
+            compare(FakeCommands.detached, [stop], "not stopped twice");
+        }
     }
 }
