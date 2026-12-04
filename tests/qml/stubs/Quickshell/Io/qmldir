@@ -1,0 +1,4 @@
+module Quickshell.Io
+Process 1.0 Process.qml
+StdioCollector 1.0 StdioCollector.qml
+singleton FakeCommands 1.0 FakeCommands.qml

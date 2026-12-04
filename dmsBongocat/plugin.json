@@ -1,0 +1,17 @@
+{
+    "id": "dmsBongocat",
+    "name": "Bongo Cat",
+    "description": "A pixel cat that drums along with your typing, without learning what you type",
+    "version": "0.1.0",
+    "author": "Pascal B.",
+    "type": "desktop",
+    "capabilities": ["desktop-widget"],
+    "component": "./BongoCatWidget.qml",
+    "settings": "./BongoCatSettings.qml",
+    "icon": "pets",
+    "requires_dms": ">=2.1.0",
+    "permissions": [
+        "settings_read",
+        "settings_write"
+    ]
+}
