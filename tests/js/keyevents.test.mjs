@@ -46,19 +46,31 @@ test('the hook file path comes from its file URL', () => {
   assert.equal(ev.localPath('file:///home/u/my%20plugins/bongocat.lua'), '/home/u/my plugins/bongocat.lua');
 });
 
-test('injection loads the hook, then sets the gate in the same Lua call', () => {
-  assert.equal(ev.injectCode('/p/bongocat.lua', true), 'dofile([==[/p/bongocat.lua]==]); bongocat_set_gate(true)');
-  assert.equal(ev.injectCode("/it's/bongocat.lua", false), "dofile([==[/it's/bongocat.lua]==]); bongocat_set_gate(false)");
+test('injection loads the hook, registers the owner, then sets the gate in the same Lua call', () => {
+  assert.equal(ev.injectCode('/p/bongocat.lua', 'c1', true), 'dofile([==[/p/bongocat.lua]==]); bongocat_start("c1"); bongocat_set_gate(true)');
+  assert.equal(ev.injectCode("/it's/bongocat.lua", 'c1', false), "dofile([==[/it's/bongocat.lua]==]); bongocat_start(\"c1\"); bongocat_set_gate(false)");
 });
 
 test('a path that would break out of the Lua string is refused', () => {
-  assert.throws(() => ev.injectCode('/a]==]os.exit()--/bongocat.lua', true));
+  assert.throws(() => ev.injectCode('/a]==]os.exit()--/bongocat.lua', 'c1', true));
+});
+
+test('an owner id that would break out of the Lua string is refused', () => {
+  assert.throws(() => ev.injectCode('/p/bongocat.lua', 'a") os.exit() --', true));
+  assert.throws(() => ev.stopCode('a"'));
+  assert.throws(() => ev.stopCode(''));
+});
+
+test('every new owner id is distinct and safe for Lua', () => {
+  const ids = new Set(Array.from({ length: 100 }, () => ev.newOwner()));
+  assert.equal(ids.size, 100);
+  for (const id of ids) assert.match(id, /^[A-Za-z0-9_]+$/);
 });
 
 test('gate and stop calls only touch the hook if it is loaded', () => {
   assert.equal(ev.gateCode(true), 'if bongocat_set_gate then bongocat_set_gate(true) end');
   assert.equal(ev.gateCode(false), 'if bongocat_set_gate then bongocat_set_gate(false) end');
-  assert.equal(ev.stopCode(), 'if bongocat_stop then bongocat_stop() end');
+  assert.equal(ev.stopCode('c1'), 'if bongocat_stop then bongocat_stop("c1") end');
 });
 
 test('a failed injection explains itself in the toast', () => {

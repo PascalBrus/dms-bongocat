@@ -12,6 +12,6 @@ The hook emits only while a single gate is on: the cat is running **and** DMS is
 
 ## Consequences
 
-- `hl.on` returns a subscription, so stopping the cat (`bongocat_stop()`) closes the gate and removes the listener with `:remove()`; re-injecting registers a new one only when `:is_active()` says the old one is gone. The plugin calls `bongocat_stop()` when the widget is destroyed and on a clean shell quit (`Qt.application.aboutToQuit`; Quickshell has no quit signal of its own).
+- `hl.on` returns a subscription, so stopping the last cat (`bongocat_stop(owner)`) closes the gate and removes the listener with `:remove()`; re-injecting registers a new one only when `:is_active()` says the old one is gone. DMS runs one cat per screen, all sharing the hook, so each injects with its own owner id (`bongocat_start(owner)`) and the hook stops only when no owner is left: a cat leaving with its screen must not deafen the others. The plugin calls `bongocat_stop()` when the widget is destroyed and on a clean shell quit (`Qt.application.aboutToQuit`; Quickshell has no quit signal of its own).
 - Locking closes the gate at once, without waiting behind a running `hyprctl` call; a call that opened the gate and finishes after the lock is followed by another close.
 - Accepted risk: if DMS crashes or is killed while unlocked, neither stop path runs and categories keep flowing on socket2 to nobody until the next reload or logout.

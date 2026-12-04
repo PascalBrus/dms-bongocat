@@ -34,20 +34,32 @@ function localPath(url) {
     return decodeURIComponent(String(url).replace(/^file:\/\//, ""));
 }
 
-// Loads the hook (which closes the gate), then sets the gate, in one call so nothing
-// can run in between.
-function injectCode(path, gateOn) {
+// A fresh owner id: one per cat, so the hook knows when the last cat has stopped.
+function newOwner() {
+    return "cat" + Date.now().toString(36) + Math.floor(Math.random() * 1e9).toString(36);
+}
+
+function checkOwner(owner) {
+    if (!/^[A-Za-z0-9_]+$/.test(String(owner)))
+        throw new Error("unsupported owner id: " + owner);
+    return owner;
+}
+
+// Loads the hook (which closes the gate), registers `owner`, then sets the gate, in one
+// call so nothing can run in between.
+function injectCode(path, owner, gateOn) {
     if (path.indexOf("]==]") !== -1)
         throw new Error("unsupported hook path: " + path);
-    return "dofile([==[" + path + "]==]); bongocat_set_gate(" + (gateOn === true) + ")";
+    return "dofile([==[" + path + "]==]); bongocat_start(\"" + checkOwner(owner) + "\"); bongocat_set_gate(" + (gateOn === true) + ")";
 }
 
 function gateCode(on) {
     return "if bongocat_set_gate then bongocat_set_gate(" + (on === true) + ") end";
 }
 
-function stopCode() {
-    return "if bongocat_stop then bongocat_stop() end";
+// `owner` stopped; the hook stops once no owner is left.
+function stopCode(owner) {
+    return "if bongocat_stop then bongocat_stop(\"" + checkOwner(owner) + "\") end";
 }
 
 // hyprctl eval prints `ok` or `error: <message>` on stdout. Returns the toast text, or ""

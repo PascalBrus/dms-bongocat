@@ -4,7 +4,7 @@ local hook = "dmsBongocat/bongocat.lua"
 
 local listeners, emitted
 local function fresh_state()
-  for _, k in ipairs({ "__bongocat_gate", "__bongocat_sub", "bongocat_set_gate", "bongocat_stop" }) do _G[k] = nil end
+  for _, k in ipairs({ "__bongocat_gate", "__bongocat_sub", "__bongocat_owners", "bongocat_set_gate", "bongocat_start", "bongocat_stop" }) do _G[k] = nil end
   listeners, emitted = {}, {}
   hl = {
     on = function(name, fn)
@@ -113,15 +113,40 @@ test("only a literal true opens the gate", function()
 end)
 
 test("stop closes the gate and removes the listener; the next injection registers again", function()
-  dofile(hook); bongocat_set_gate(true)
-  bongocat_stop()
+  dofile(hook); bongocat_start("a"); bongocat_set_gate(true)
+  bongocat_stop("a")
   assert(#active() == 0)
   key(30, 1)
   assert(#emitted == 0)
-  dofile(hook); bongocat_set_gate(true)
+  dofile(hook); bongocat_start("a"); bongocat_set_gate(true)
   assert(#active() == 1)
   key(30, 1)
   assert(last() == "bongocat,typing,press")
+end)
+
+test("one cat stopping leaves the hook running for the others", function()
+  dofile(hook); bongocat_start("a"); bongocat_set_gate(true)
+  dofile(hook); bongocat_start("b"); bongocat_set_gate(true)
+  bongocat_stop("a")
+  assert(#active() == 1)
+  key(30, 1)
+  assert(last() == "bongocat,typing,press")
+  bongocat_stop("b")
+  assert(#active() == 0)
+end)
+
+test("a stop that arrives after a new cat's injection leaves the new cat running", function()
+  dofile(hook); bongocat_start("old"); bongocat_set_gate(true)
+  dofile(hook); bongocat_start("new"); bongocat_set_gate(true)
+  bongocat_stop("old")
+  key(30, 1)
+  assert(last() == "bongocat,typing,press")
+end)
+
+test("stopping an unknown owner while none run still stops the hook", function()
+  dofile(hook); bongocat_set_gate(true)
+  bongocat_stop("ghost")
+  assert(#active() == 0)
 end)
 
 test("a reload (fresh Lua state) registers again with the gate off", function()

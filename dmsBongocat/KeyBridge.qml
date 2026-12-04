@@ -20,6 +20,9 @@ QtObject {
     readonly property bool busy: pending.length > 0 || current !== null
 
     property string hookPath: KeyEvents.localPath(Qt.resolvedUrl("bongocat.lua"))
+    // This cat's id in the hook. One cat runs per screen; the hook keeps running until
+    // the last of them stops.
+    property string owner: KeyEvents.newOwner()
     // A hyprctl call that hasn't answered by then counts as failed, so the queue goes on.
     property int callTimeoutMs: 5000
 
@@ -42,7 +45,7 @@ QtObject {
         pending = pending.slice(1);
         let code;
         try {
-            code = kind === "inject" ? KeyEvents.injectCode(hookPath, !locked) : KeyEvents.gateCode(!locked);
+            code = kind === "inject" ? KeyEvents.injectCode(hookPath, owner, !locked) : KeyEvents.gateCode(!locked);
         } catch (e) {
             report(kind, KeyEvents.failureText(e.message));
             Qt.callLater(runNext);
@@ -111,7 +114,7 @@ QtObject {
         if (stopped)
             return;
         stopped = true;
-        Quickshell.execDetached(["hyprctl", "eval", KeyEvents.stopCode()]);
+        Quickshell.execDetached(["hyprctl", "eval", KeyEvents.stopCode(owner)]);
     }
     Component.onDestruction: stopHook()
     // Quickshell has no quit signal of its own; on a clean shell quit, stop the hook before
