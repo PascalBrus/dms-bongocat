@@ -7,6 +7,10 @@
 --
 -- Emits only while the gate is open. Every injection closes it; the plugin then opens it
 -- with bongocat_set_gate(true) while DMS is unlocked. Injecting twice registers once.
+--
+-- One cat runs per screen, all sharing this hook. Each registers under its own owner id
+-- (bongocat_start), and the listener is only removed when the last owner stops, so a cat
+-- going away with its screen leaves the others hearing keys.
 
 local MODIFIER = { [42] = true, [54] = true, [29] = true, [97] = true, [56] = true,
                    [100] = true, [125] = true, [126] = true, [58] = true }
@@ -21,13 +25,22 @@ local function category(evdev)
 end
 
 _G.__bongocat_gate = false
+-- Owner ids of the running cats; kept across re-injections, wiped by a reload.
+_G.__bongocat_owners = _G.__bongocat_owners or {}
+
+-- A cat started: it needs the hook until it calls bongocat_stop with the same id.
+function _G.bongocat_start(owner)
+  _G.__bongocat_owners[owner] = true
+end
 
 function _G.bongocat_set_gate(on)
   _G.__bongocat_gate = (on == true)
 end
 
--- The cat stopped: close the gate and drop the listener.
-function _G.bongocat_stop()
+-- A cat stopped. Once no cat is left: close the gate and drop the listener.
+function _G.bongocat_stop(owner)
+  _G.__bongocat_owners[owner] = nil
+  if next(_G.__bongocat_owners) ~= nil then return end
   _G.__bongocat_gate = false
   if _G.__bongocat_sub then
     _G.__bongocat_sub:remove()

@@ -11,6 +11,7 @@ Item {
     Component {
         id: bridgeComponent
         KeyBridge {
+            owner: "c1"
             property var keys: []
             onKeyEvent: (category, edge) => keys = keys.concat([category + "," + edge])
         }
@@ -20,11 +21,11 @@ Item {
         name: "KeyBridge"
 
         readonly property string hookPath: Qt.resolvedUrl("../../dmsBongocat/bongocat.lua").toString().replace("file://", "")
-        readonly property string injectOpen: "hyprctl eval dofile([==[" + hookPath + "]==]); bongocat_set_gate(true)"
-        readonly property string injectClosed: "hyprctl eval dofile([==[" + hookPath + "]==]); bongocat_set_gate(false)"
+        readonly property string injectOpen: "hyprctl eval dofile([==[" + hookPath + "]==]); bongocat_start(\"c1\"); bongocat_set_gate(true)"
+        readonly property string injectClosed: "hyprctl eval dofile([==[" + hookPath + "]==]); bongocat_start(\"c1\"); bongocat_set_gate(false)"
         readonly property string gateOpen: "hyprctl eval if bongocat_set_gate then bongocat_set_gate(true) end"
         readonly property string gateClosed: "hyprctl eval if bongocat_set_gate then bongocat_set_gate(false) end"
-        readonly property string stop: "hyprctl eval if bongocat_stop then bongocat_stop() end"
+        readonly property string stop: "hyprctl eval if bongocat_stop then bongocat_stop(\"c1\") end"
 
         function init() {
             FakeCommands.reset();
